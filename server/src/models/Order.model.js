@@ -165,12 +165,40 @@ const orderSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    utmSource: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: '',
+    },
+    utmMedium: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: '',
+    },
+    utmCampaign: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: '',
+    },
+    utmContent: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    isTest: {
+      type: Boolean,
+      default: false,
+    },
   },
   { timestamps: true }
 );
 
 orderSchema.index({ companyId: 1, orderNumber: 1 }, { unique: true });
 orderSchema.index({ companyId: 1, status: 1, orderDate: -1 });
+orderSchema.index({ companyId: 1, utmCampaign: 1, orderDate: -1 });
 orderSchema.index(
   { companyId: 1, idempotencyKey: 1 },
   {

@@ -41,6 +41,7 @@ const RESOURCES = Object.freeze([
   'notifications',
   'audit_logs',
   'ai_insights',
+  'growth_intelligence',
 ]);
 
 const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
@@ -94,6 +95,10 @@ const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
     'reports:export',
     'notifications:read',
     'ai_insights:read',
+    'growth_intelligence:read',
+    'growth_intelligence:create',
+    'growth_intelligence:update',
+    'growth_intelligence:export',
   ],
   [ROLES.SALES_MANAGER]: [
     'company:read',
@@ -118,6 +123,10 @@ const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
     'reports:export',
     'notifications:read',
     'ai_insights:read',
+    'growth_intelligence:read',
+    'growth_intelligence:create',
+    'growth_intelligence:update',
+    'growth_intelligence:export',
   ],
   [ROLES.SALES_EXECUTIVE]: [
     'categories:read',
@@ -159,6 +168,8 @@ const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
     'reports:read',
     'notifications:read',
     'ai_insights:read',
+    'growth_intelligence:read',
+    'growth_intelligence:export',
   ],
   [ROLES.PURCHASE_MANAGER]: [
     'products:read',
@@ -203,6 +214,8 @@ const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
     'reports:export',
     'audit_logs:read',
     'notifications:read',
+    'growth_intelligence:read',
+    'growth_intelligence:export',
   ],
   [ROLES.EMPLOYEE]: [
     'company:read',

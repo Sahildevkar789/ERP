@@ -156,3 +156,29 @@
 | `GET /api/v1/ai/forecast/sales?horizon=7\|30` | `POST /api/ai/forecast/sales` | Compares Ridge, XGBoost, and Moving Average baseline chronologically (`MAE`, `RMSE`, `MAPE`) |
 | `GET /api/v1/ai/forecast/inventory` | `POST /api/ai/forecast/inventory` | Estimates days of stock remaining, stockout risk, suggested reorder qty & date |
 | `GET /api/v1/ai/insights` | `POST /api/ai/insights/top-products` | Identifies best-sellers, slow movers, increasing/declining demand trends, and reorder warnings |
+
+---
+
+## 11. RetailFlow Growth Intelligence (`/api/v1/growth`)
+
+All routes require `growth_intelligence` RBAC permissions (`read`, `create`, `update`, `export`) and exclude cancelled, refunded, and test orders (`isTest: true`) from valid sales revenue and ROAS.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/growth/overview` | Executive Growth KPIs, category/warehouse sales, marketing ROAS, top recommendations, upcoming events |
+| `GET` | `/growth/sales-trends` | Filterable (`today`, `7d`, `30d`, `90d`, `12m`, `custom`, `categoryId`, `productId`) sales trends + returning/new buyers |
+| `GET` | `/growth/sales-trends/export` | Export filtered daily sales trends as CSV |
+| `GET` | `/growth/seasonal-analysis` | Company-learned seasonal breakdown (Summer/Monsoon/Winter), festival metrics, recurring/seasonal SKUs |
+| `GET` | `/growth/events` | List company festival & seasonal calendar events (auto-seeded editable defaults) |
+| `POST` | `/growth/events` | Create custom regional festival / promotion calendar window |
+| `PATCH` | `/growth/events/:id` | Update festival/season dates, lift estimate, or status |
+| `GET` | `/growth/forecast/sales?horizon=7\|30\|90` | 7/30/90-day FastAPI chronological ML forecast (`MAE`, `RMSE`, `WAPE`, `MAPE`, prediction intervals) & logs `ForecastRun` |
+| `GET` | `/growth/forecast/products` | Product & category demand (`7d`/`30d`/`90d`), stockout dates, seasonal lift, human-approved reorder quantities |
+| `GET` | `/growth/campaigns` | List campaigns with combined manual + live UTM-attributed KPIs (`CTR`, `Conversion Rate`, `CPC`, `CPA`, `ROAS`) |
+| `GET` | `/growth/campaigns/export` | Export campaign metrics & ROAS report as CSV |
+| `POST` | `/growth/campaigns` | Create campaign with unique company `utmCampaign` identifier |
+| `PATCH` | `/growth/campaigns/:id` | Update campaign schedule, budget, channel, UTM slug, or status |
+| `GET` | `/growth/campaigns/:id/performance` | Detailed campaign performance breakdown, manual snapshots, attributed UTM orders & assumptions |
+| `POST` | `/growth/campaigns/:id/performance` | Record manual campaign snapshot (`impressions`, `clicks`, `visitors`, `leads`, `orders`, `revenue`, `spend`) |
+| `GET` | `/growth/recommendations` | Evidence-backed AI business recommendations with period, reason, limitations & target action link |
+| `GET` | `/growth/integrations` | Honest readiness check for GA4, Google Ads, Meta Ads & Email Marketing connectors |

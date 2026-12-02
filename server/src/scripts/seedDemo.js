@@ -23,6 +23,10 @@ const {
   Expense,
   Notification,
   AuditLog,
+  MarketingCampaign,
+  MarketingAttribution,
+  BusinessEvent,
+  ForecastRun,
 } = require('../models');
 
 const DEMO_COMPANY_SLUG = 'demo-retailflow-store';
@@ -34,6 +38,10 @@ async function clearExistingDemoCompany() {
 
   const companyId = existing._id;
   await Promise.all([
+    ForecastRun.deleteMany({ companyId }),
+    BusinessEvent.deleteMany({ companyId }),
+    MarketingAttribution.deleteMany({ companyId }),
+    MarketingCampaign.deleteMany({ companyId }),
     RefreshToken.deleteMany({ companyId }),
     AuditLog.deleteMany({ companyId }),
     Notification.deleteMany({ companyId }),
@@ -491,6 +499,99 @@ async function seedDemoData() {
     title: 'Low stock alert: California Almonds 250g',
     message: 'DEMO-ALM-250 has 14 units remaining (reorder level 20).',
   });
+
+  // Seed demo Growth Intelligence campaigns & metrics
+  const [festiveCamp, searchCamp] = await MarketingCampaign.insertMany([
+    {
+      companyId: company._id,
+      name: '[DEMO] Winter Beverage Fest',
+      objective: 'Drive repeat online & store sales on Coffee and Tea',
+      channel: 'Instagram',
+      startDate: new Date(Date.now() - 18 * 24 * 60 * 60 * 1000),
+      endDate: new Date(Date.now() + 12 * 24 * 60 * 60 * 1000),
+      budgetPaise: 500000,
+      targetAudience: 'Urban coffee & tea shoppers aged 22-45',
+      promotionDetails: '10% festive combo discount',
+      utmCampaign: 'demo_winter_beverage_fest',
+      status: 'active',
+      createdBy: adminUser._id,
+    },
+    {
+      companyId: company._id,
+      name: '[DEMO] Grocery Staples Search Ads',
+      objective: 'Acquire new bulk staples buyers via search',
+      channel: 'Google Ads',
+      startDate: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000),
+      endDate: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000),
+      budgetPaise: 400000,
+      targetAudience: 'Local delivery intent searchers',
+      promotionDetails: 'Free store pickup',
+      utmCampaign: 'demo_staples_search',
+      status: 'active',
+      createdBy: adminUser._id,
+    },
+  ]);
+
+  await MarketingAttribution.insertMany([
+    {
+      companyId: company._id,
+      campaignId: festiveCamp._id,
+      recordType: 'manual_metric',
+      periodStart: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000),
+      periodEnd: new Date(),
+      impressions: 12000,
+      clicks: 420,
+      websiteVisitors: 380,
+      leads: 45,
+      ordersCount: 6,
+      attributedRevenuePaise: 620000,
+      spendPaise: 180000,
+      utmCampaign: festiveCamp.utmCampaign,
+      attributionModel: 'manual_entry',
+      notes: 'Controlled demo Meta/Instagram manual performance snapshot',
+      recordedBy: adminUser._id,
+    },
+    {
+      companyId: company._id,
+      campaignId: searchCamp._id,
+      recordType: 'manual_metric',
+      periodStart: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000),
+      periodEnd: new Date(),
+      impressions: 4500,
+      clicks: 90,
+      websiteVisitors: 82,
+      leads: 10,
+      ordersCount: 1,
+      attributedRevenuePaise: 118000,
+      spendPaise: 150000,
+      utmCampaign: searchCamp.utmCampaign,
+      attributionModel: 'manual_entry',
+      notes: 'Controlled demo search ads snapshot (high clicks / low conversion example)',
+      recordedBy: adminUser._id,
+    },
+  ]);
+
+  // Attach UTM campaign tags to 2 seeded demo orders to showcase live UTM order attribution
+  const sampleOrders = await Order.find({ companyId: company._id }).limit(2);
+  for (const ord of sampleOrders) {
+    ord.utmCampaign = festiveCamp.utmCampaign;
+    ord.utmSource = 'instagram';
+    ord.utmMedium = 'paid_social';
+    await ord.save();
+    await MarketingAttribution.create({
+      companyId: company._id,
+      campaignId: festiveCamp._id,
+      recordType: 'utm_order',
+      orderId: ord._id,
+      periodStart: ord.orderDate,
+      periodEnd: ord.orderDate,
+      utmSource: 'instagram',
+      utmMedium: 'paid_social',
+      utmCampaign: festiveCamp.utmCampaign,
+      attributionModel: 'last_touch_utm',
+      recordedBy: adminUser._id,
+    });
+  }
 
   return {
     companyId: company._id.toString(),

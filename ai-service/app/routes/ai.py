@@ -40,6 +40,9 @@ def forecast_sales(payload: SalesForecastRequest) -> SalesForecastResponse:
         company_id=payload.company_id,
         daily_sales=payload.daily_sales,
         horizon_days=payload.horizon_days,
+        upcoming_festivals=payload.upcoming_festivals,
+        upcoming_promotions=payload.upcoming_promotions,
+        stock_availability_ratio=payload.stock_availability_ratio,
     )
 
 

@@ -26,6 +26,13 @@ const InvoicesPage = lazy(() => import('@/pages/invoices/InvoicesPage'));
 const ExpensesPage = lazy(() => import('@/pages/invoices/ExpensesPage'));
 const ReportsPage = lazy(() => import('@/pages/reports/ReportsPage'));
 const AiInsightsPage = lazy(() => import('@/pages/reports/AiInsightsPage'));
+const GrowthOverviewPage = lazy(() => import('@/pages/growth/GrowthOverviewPage'));
+const SalesTrendsPage = lazy(() => import('@/pages/growth/SalesTrendsPage'));
+const SeasonalForecastPage = lazy(() => import('@/pages/growth/SeasonalForecastPage'));
+const ProductDemandPage = lazy(() => import('@/pages/growth/ProductDemandPage'));
+const MarketingCampaignsPage = lazy(() => import('@/pages/growth/MarketingCampaignsPage'));
+const CampaignPerformancePage = lazy(() => import('@/pages/growth/CampaignPerformancePage'));
+const AiRecommendationsPage = lazy(() => import('@/pages/growth/AiRecommendationsPage'));
 
 function RouteLoadingFallback() {
   return (
@@ -68,6 +75,13 @@ function AppRoutes() {
             <Route path="/expenses" element={<ExpensesPage />} />
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/ai-insights" element={<AiInsightsPage />} />
+            <Route path="/growth/overview" element={<GrowthOverviewPage />} />
+            <Route path="/growth/sales-trends" element={<SalesTrendsPage />} />
+            <Route path="/growth/seasonal" element={<SeasonalForecastPage />} />
+            <Route path="/growth/product-demand" element={<ProductDemandPage />} />
+            <Route path="/growth/campaigns" element={<MarketingCampaignsPage />} />
+            <Route path="/growth/campaign-performance" element={<CampaignPerformancePage />} />
+            <Route path="/growth/recommendations" element={<AiRecommendationsPage />} />
             <Route path="/users-roles" element={<UsersRolesPage />} />
             <Route path="/company-settings" element={<CompanySettingsPage />} />
             <Route

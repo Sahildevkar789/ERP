@@ -34,6 +34,7 @@ flowchart LR
      - `payments`, `invoices` — Partial/multi-method payments, HMAC-SHA256 webhook verification, server-generated PDF invoices via `pdfkit`.
      - `expenses`, `reports`, `dashboard`, `notifications` — Expense approvals/CSV export, profit & operational reports, low-stock/dashboard KPIs.
      - `ai` — Aggregates tenant historical sales/inventory/products and forwards requests securely to FastAPI, falling back deterministically if `ai-service` is offline or unconfigured.
+     - `growth` — RetailFlow Growth Intelligence module: sales/customer retention analytics, seasonal festival calendar, FastAPI 7/30/90-day seasonal & product demand forecasts, marketing campaigns & UTM order attribution (`CTR`, `Conversion Rate`, `CPC`, `CPA`, `ROAS`), evidence-backed AI recommendations, and future-ready external integration status (`GA4`, `Google Ads`, `Meta Ads`, `Email`).
 
 3. **AI / Analytics Service (`ai-service/`)**
    - Built with Python `3.12`, FastAPI `0.115.6`, Pandas `2.2.3`, NumPy `2.2.1`, Scikit-learn `1.6.0`, XGBoost `2.1.3`, and Joblib `1.4.2`.

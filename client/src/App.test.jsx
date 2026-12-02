@@ -17,6 +17,7 @@ import * as invoiceService from '@/services/invoiceService';
 import * as expenseService from '@/services/expenseService';
 import * as reportService from '@/services/reportService';
 import * as aiService from '@/services/aiService';
+import * as growthService from '@/services/growthService';
 
 vi.mock('@/services/authService', () => ({
   fetchCurrentUser: vi.fn(),
@@ -137,6 +138,27 @@ vi.mock('@/services/aiService', () => ({
   fetchSalesForecast: vi.fn(),
   fetchInventoryForecast: vi.fn(),
   fetchAiInsights: vi.fn(),
+}));
+
+vi.mock('@/services/growthService', () => ({
+  fetchGrowthOverview: vi.fn(),
+  fetchGrowthSalesTrends: vi.fn(),
+  exportGrowthSalesTrendsCsv: vi.fn(),
+  fetchSeasonalAnalysis: vi.fn(),
+  fetchBusinessEvents: vi.fn(),
+  createBusinessEvent: vi.fn(),
+  updateBusinessEvent: vi.fn(),
+  fetchGrowthSalesForecast: vi.fn(),
+  fetchGrowthProductDemand: vi.fn(),
+  fetchCampaigns: vi.fn(),
+  exportCampaignsCsv: vi.fn(),
+  createCampaign: vi.fn(),
+  updateCampaign: vi.fn(),
+  fetchCampaignPerformance: vi.fn(),
+  recordCampaignPerformance: vi.fn(),
+  fetchGrowthRecommendations: vi.fn(),
+  fetchGrowthIntegrations: vi.fn(),
+  triggerCsvDownload: vi.fn(),
 }));
 
 const emptyDashboardPayload = {
@@ -262,6 +284,56 @@ describe('RetailFlow ERP Frontend Integration Tests', () => {
       declining_demand_products: [],
       insights: [],
     });
+    growthService.fetchGrowthOverview.mockResolvedValue({
+      sales: {
+        kpis: {
+          totalSalesPaise: 0,
+          totalRevenuePaise: 0,
+          orderCount: 0,
+          averageOrderValuePaise: 0,
+          revenueGrowthPercent: null,
+          newCustomers: 0,
+          returningCustomers: 0,
+        },
+        salesByCategory: [],
+        salesByProduct: [],
+        salesByWarehouse: [],
+      },
+      marketingSummary: { totalSpendPaise: 0, totalAttributedRevenuePaise: 0, roas: null },
+      recommendationsCount: 0,
+      topRecommendations: [],
+      upcomingEventsCount: 0,
+      upcomingOpportunities: [],
+    });
+    growthService.fetchGrowthSalesTrends.mockResolvedValue({
+      kpis: { totalSalesPaise: 0, orderCount: 0, averageOrderValuePaise: 0, previousPeriodSalesPaise: 0, revenueGrowthPercent: null, newCustomers: 0, returningCustomers: 0 },
+      salesByDay: [],
+      salesByMonth: [],
+      salesByProduct: [],
+      salesByWarehouse: [],
+    });
+    growthService.fetchGrowthSalesForecast.mockResolvedValue({
+      model_version: 'sales-forecaster-v2.0',
+      model_used: 'baseline_moving_average',
+      prediction_timestamp: new Date().toISOString(),
+      insufficient_data: true,
+      history_days: 0,
+      forecast_7d_total_paise: 0,
+      forecast_30d_total_paise: 0,
+      forecast_90d_total_paise: 0,
+      forecast_series: [],
+      historical_series: [],
+      model_comparison: [],
+    });
+    growthService.fetchSeasonalAnalysis.mockResolvedValue({ seasons: [], events: [] });
+    growthService.fetchGrowthProductDemand.mockResolvedValue({ items: [], category_summaries: [] });
+    growthService.fetchCampaigns.mockResolvedValue({
+      campaigns: [],
+      channelPerformance: [],
+      summary: { totalSpendPaise: 0, totalClicks: 0, totalImpressions: 0, totalConversions: 0, ctrPercent: null, conversionRatePercent: null, cpcPaise: null, cpaPaise: null, roas: null },
+    });
+    growthService.fetchGrowthRecommendations.mockResolvedValue({ recommendations: [] });
+    growthService.fetchGrowthIntegrations.mockResolvedValue({ connectors: [] });
   });
 
   it('redirects unauthenticated visitors to Login and validates empty form', async () => {
@@ -373,6 +445,68 @@ describe('RetailFlow ERP Frontend Integration Tests', () => {
     expect(screen.getByRole('link', { name: 'Products' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Users & Roles' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Reports' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Marketing Campaigns' })).toBeNull();
+  });
+
+  it('navigates across all 7 Growth Intelligence subpages for authorized roles', async () => {
+    authService.fetchCurrentUser.mockResolvedValueOnce({
+      id: 'u1',
+      name: 'Alice Admin',
+      email: 'alice@alpha.test',
+      companyId: 'c1',
+      role: {
+        id: 'r1',
+        name: 'Company Admin',
+        permissions: ['company:read', 'growth_intelligence:read', 'notifications:read'],
+      },
+      company: {
+        id: 'c1',
+        name: 'Alpha Retail Pvt Ltd',
+        businessType: 'retail_shop',
+        currency: 'INR',
+        timezone: 'Asia/Kolkata',
+      },
+    });
+
+    render(<App />);
+    expect(
+      await screen.findByText('Executive Dashboard', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Overview' }));
+    expect(
+      await screen.findByText('Growth Intelligence Overview', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Sales Trends' }));
+    expect(
+      await screen.findByText('Sales Trends & Channel Analytics', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Seasonal Forecast' }));
+    expect(
+      await screen.findByText('Seasonal Analysis & AI Sales Forecasting', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Product Demand' }));
+    expect(
+      await screen.findByText('Product & Category Demand Forecasting', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Marketing Campaigns' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Marketing Campaigns' }, { timeout: 5000 })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Campaign Performance' }));
+    expect(
+      await screen.findByText('Campaign Performance & ROAS Analytics', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'AI Recommendations' }));
+    expect(
+      await screen.findByText('AI Business Recommendations & Integrations', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
   });
 
   it('displays error state when dashboard API fails and allows retry', async () => {

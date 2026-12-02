@@ -18,6 +18,10 @@ const Payment = require('./Payment.model');
 const Expense = require('./Expense.model');
 const Notification = require('./Notification.model');
 const AuditLog = require('./AuditLog.model');
+const MarketingCampaign = require('./MarketingCampaign.model');
+const MarketingAttribution = require('./MarketingAttribution.model');
+const BusinessEvent = require('./BusinessEvent.model');
+const ForecastRun = require('./ForecastRun.model');
 
 module.exports = {
   Company,
@@ -40,4 +44,8 @@ module.exports = {
   Expense,
   Notification,
   AuditLog,
+  MarketingCampaign,
+  MarketingAttribution,
+  BusinessEvent,
+  ForecastRun,
 };

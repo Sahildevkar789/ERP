@@ -14,6 +14,8 @@ const {
   Payment,
   StockMovement,
   AuditLog,
+  MarketingCampaign,
+  MarketingAttribution,
 } = require('../../models');
 
 function formatOrder(o) {
@@ -65,6 +67,11 @@ function formatOrder(o) {
     status: o.status,
     invoiceId: o.invoiceId ? o.invoiceId.toString() : null,
     stockDeducted: Boolean(o.stockDeducted),
+    utmSource: o.utmSource || '',
+    utmMedium: o.utmMedium || '',
+    utmCampaign: o.utmCampaign || '',
+    utmContent: o.utmContent || '',
+    isTest: Boolean(o.isTest),
     notes: o.notes || '',
     cancelledAt: o.cancelledAt,
     cancelReason: o.cancelReason || '',
@@ -444,6 +451,11 @@ async function executeSaleTransaction(
           status: orderStatus,
           stockDeducted: shouldDeductStock,
           createdBy: actorId,
+          utmSource: payload.utmSource || '',
+          utmMedium: payload.utmMedium || '',
+          utmCampaign: payload.utmCampaign || '',
+          utmContent: payload.utmContent || '',
+          isTest: Boolean(payload.isTest),
           notes: payload.notes || '',
           ...(payload.idempotencyKey && {
             idempotencyKey: payload.idempotencyKey,
@@ -634,6 +646,37 @@ async function executeSaleTransaction(
         sessionOptions(session)
       );
 
+      if (payload.utmCampaign && !payload.isTest) {
+        const campaign = await MarketingCampaign.findOne(
+          {
+            companyId,
+            utmCampaign: String(payload.utmCampaign).trim().toLowerCase(),
+          },
+          '_id utmCampaign',
+          sessionOptions(session)
+        ).lean();
+        if (campaign) {
+          await MarketingAttribution.create(
+            [
+              {
+                companyId,
+                campaignId: campaign._id,
+                recordType: 'utm_order',
+                orderId: order._id,
+                periodStart: order.orderDate,
+                periodEnd: order.orderDate,
+                utmSource: payload.utmSource || '',
+                utmMedium: payload.utmMedium || '',
+                utmCampaign: campaign.utmCampaign,
+                attributionModel: 'last_touch_utm',
+                recordedBy: actorId,
+              },
+            ],
+            sessionOptions(session)
+          );
+        }
+      }
+
       const populatedOrder = await Order.findById(order._id)
         .populate('customerId', '_id name customerCode phone')
         .populate('warehouseId', '_id name code')
@@ -673,6 +716,7 @@ async function executeSaleTransaction(
           }).catch(() => {});
         }
         await StockMovement.deleteMany({ companyId, referenceId: orderId }).catch(() => {});
+        await MarketingAttribution.deleteMany({ companyId, orderId }).catch(() => {});
         if (paymentCreated) {
           await Payment.deleteOne({ _id: paymentCreated._id, companyId }).catch(() => {});
         }

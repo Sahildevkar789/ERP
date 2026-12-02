@@ -24,7 +24,8 @@ RetailFlow ERP enables retail stores, supermarkets, electronics shops, wholesale
 - **Customers, POS & Sales Orders**: Customer balances/credit limits, fast POS product/barcode search, atomic checkout deductions, order cancellation restock, and automatic invoice generation.
 - **Payments & Invoicing**: Cash, UPI, Card, and Bank Transfer payments, partial/multi-payment tracking, authorized refunds, HMAC-SHA256 gateway webhook verification, and downloadable A4 PDF invoices (`pdfkit`).
 - **Expenses & Business Reports**: Categorized expense tracking with receipts/CSV export, date-filtered Sales, Inventory, Purchases, Expenses, and Net Profit reports.
-- **AI/ML Forecasting Microservice**: Chronological time-series comparison (Ridge Regression & XGBoost vs 7-day Moving Average baseline with `MAE`, `RMSE`, `MAPE`), days-of-stock-remaining estimation, suggested reorder dates/quantities, and product velocity trends.
+- **AI/ML Forecasting Microservice**: Chronological time-series comparison (Ridge Regression & XGBoost vs 7-day Moving Average baseline with `MAE`, `RMSE`, `WAPE`, `MAPE`), days-of-stock-remaining estimation, suggested reorder dates/quantities, and product velocity trends.
+- **RetailFlow Growth Intelligence (`/growth/*`)**: Sales & customer retention analytics across `today`/`7d`/`30d`/`90d`/`12m`/custom filters, editable seasonal/festival calendar (`Diwali`, `Holi`, `Eid`, `Christmas`, `New Year`, `Summer`/`Monsoon`/`Winter`), `7/30/90`-day FastAPI seasonal & product demand forecasts, marketing campaign management with manual performance tracking + UTM sales attribution (`CTR`, `Conversion`, `CPC`, `CPA`, `ROAS`), evidence-backed AI recommendations, CSV exports, and future-ready GA4/Google Ads/Meta Ads integration status.
 
 ---
 

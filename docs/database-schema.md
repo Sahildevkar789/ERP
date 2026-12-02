@@ -43,7 +43,7 @@ erDiagram
     Company ||--o{ AuditLog : audits
 ```
 
-## 3. Collections & Indexes Reference (20 Models)
+## 3. Collections & Indexes Reference (24 Models)
 
 | Collection / Model | Key Fields | Indexes & Uniqueness Constraints |
 | --- | --- | --- |
@@ -67,6 +67,10 @@ erDiagram
 | `Expense` | `companyId`, `expenseNumber`, `category`, `title`, `amountPaise`, `expenseDate`, `paymentMethod`, `vendorName`, `attachmentUrl`, `status` | `{ companyId, expenseNumber }` (unique) |
 | `Notification` | `companyId`, `userId`, `type`, `severity`, `title`, `message`, `isRead`, `readAt` | `{ companyId, userId, isRead, createdAt }` |
 | `AuditLog` | `companyId`, `actorUserId`, `resource`, `action`, `targetId`, `metadata`, `createdAt` | `{ companyId, createdAt }`, `{ companyId, resource, action }` |
+| `MarketingCampaign` | `companyId`, `name`, `channel`, `utmCampaign`, `budgetPaise`, `startDate`, `endDate`, `status` | `{ companyId, utmCampaign }` (unique), `{ companyId, status, startDate }`, `{ companyId, channel }` |
+| `MarketingAttribution` | `companyId`, `campaignId`, `recordType` (`manual_metric` / `utm_order`), `orderId`, `impressions`, `clicks`, `attributedRevenuePaise`, `spendPaise` | `{ companyId, campaignId, periodStart }`, `{ companyId, orderId }` (partial unique) |
+| `BusinessEvent` | `companyId`, `name`, `eventType`, `seasonTag`, `startDate`, `endDate`, `isRecurringAnnual`, `expectedLiftPercent` | `{ companyId, startDate, endDate }`, `{ companyId, seasonTag, isActive }` |
+| `ForecastRun` | `companyId`, `forecastType` (`sales`/`products`/`seasonal`), `horizonDays`, `modelVersion`, `modelUsed`, `metricsSummary`, `fallbackUsed` | `{ companyId, forecastType, generatedAt }` |
 
 ## 4. Index Synchronization Command
 
