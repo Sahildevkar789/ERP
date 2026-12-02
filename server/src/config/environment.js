@@ -45,6 +45,10 @@ const environmentSchema = z.object({
   SMTP_PASS: z.string().default(''),
   EMAIL_FROM: z.string().trim().default('no-reply@retailflow.local'),
   FRONTEND_RESET_URL: z.string().url().optional(),
+  RAZORPAY_KEY_ID: z.string().trim().default(''),
+  RAZORPAY_KEY_SECRET: z.string().trim().default(''),
+  RAZORPAY_WEBHOOK_SECRET: z.string().trim().default(''),
+  RAZORPAY_MODE: z.enum(['test', 'live']).default('test'),
 });
 
 function validateEnvironment(rawEnv = process.env) {

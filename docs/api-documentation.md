@@ -182,3 +182,16 @@ All routes require `growth_intelligence` RBAC permissions (`read`, `create`, `up
 | `POST` | `/growth/campaigns/:id/performance` | Record manual campaign snapshot (`impressions`, `clicks`, `visitors`, `leads`, `orders`, `revenue`, `spend`) |
 | `GET` | `/growth/recommendations` | Evidence-backed AI business recommendations with period, reason, limitations & target action link |
 | `GET` | `/growth/integrations` | Honest readiness check for GA4, Google Ads, Meta Ads & Email Marketing connectors |
+
+---
+
+## 12. Razorpay Demo Checkout (`/api/v1/razorpay`)
+
+| Method | Endpoint | Protection / Permission | Description |
+| --- | --- | --- | --- |
+| `GET` | `/razorpay/demo-catalog` | Public (demo-only) | Returns controlled `[DEMO] RetailFlow Flagship Store` catalog products |
+| `POST` | `/razorpay/create-order` | `authenticate` + CSRF + `orders:create`, `payments:create` | Creates unpaid ERP Order/Invoice + Razorpay order in `RAZORPAY_MODE` (`test`) without deducting stock yet |
+| `POST` | `/razorpay/verify-payment` | `authenticate` + CSRF + `payments:create` | Verifies HMAC-SHA256 `razorpay_signature` + amount equality, marks payment `completed`, deducts inventory once, settles invoice |
+| `POST` | `/razorpay/payment-failed` | `authenticate` + CSRF + `payments:create` | Records failed gateway attempt without touching inventory or settling order |
+| `POST` | `/razorpay/webhook` | Raw-body HMAC (`x-razorpay-signature`) | Handles `payment.captured`, `order.paid`, and `payment.failed` idempotently using `x-razorpay-event-id` + atomic claim |
+| `GET` | `/razorpay/payments` | `authenticate` + `payments:read` | Lists Razorpay gateway transactions & environment badges (`test`/`live`) for the Admin dashboard |

@@ -77,6 +77,39 @@ const paymentSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    gatewayName: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    gatewayEnvironment: {
+      type: String,
+      enum: ['', 'test', 'live'],
+      default: '',
+    },
+    razorpayOrderId: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    razorpayPaymentId: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    gatewayMethodDetail: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    signatureVerified: {
+      type: Boolean,
+      default: false,
+    },
+    processedWebhookEventIds: {
+      type: [String],
+      default: [],
+    },
     idempotencyKey: {
       type: String,
       trim: true,
@@ -115,5 +148,24 @@ paymentSchema.index(
     },
   }
 );
+paymentSchema.index(
+  { companyId: 1, razorpayOrderId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      razorpayOrderId: { $type: 'string', $gt: '' },
+    },
+  }
+);
+paymentSchema.index(
+  { companyId: 1, razorpayPaymentId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      razorpayPaymentId: { $type: 'string', $gt: '' },
+    },
+  }
+);
+paymentSchema.index({ razorpayOrderId: 1 });
 
 module.exports = mongoose.model('Payment', paymentSchema);

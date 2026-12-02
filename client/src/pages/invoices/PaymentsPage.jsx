@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { CreditCard, Eye, PlusCircle } from 'lucide-react';
+import { CreditCard, ExternalLink, Eye, PlusCircle, ShieldCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 import {
@@ -11,6 +12,7 @@ import {
   fetchPaymentDetails,
   fetchPayments,
 } from '@/services/paymentService';
+import { fetchRazorpayPayments } from '@/services/razorpayService';
 import { fetchOrders } from '@/services/orderService';
 import { getApiErrorMessage } from '@/services/api';
 import { formatDateTime, formatPaise } from '@/utils/formatters';
@@ -96,6 +98,11 @@ export function PaymentsPage() {
     queryKey: ['payment-detail', detailPaymentId],
     queryFn: () => fetchPaymentDetails(detailPaymentId),
     enabled: Boolean(detailPaymentId),
+  });
+
+  const razorpayQuery = useQuery({
+    queryKey: ['razorpay-payments'],
+    queryFn: () => fetchRazorpayPayments({ limit: 20 }),
   });
 
   const form = useForm({
@@ -236,12 +243,20 @@ export function PaymentsPage() {
         title="Payments"
         description="Record inbound order collections, partial payments, and authorized refunds"
         actions={
-          canCreate && (
-            <Button onClick={() => setRecordOpen(true)}>
-              <PlusCircle className="h-4 w-4" />
-              Record Payment
-            </Button>
-          )
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/demo/store">
+              <Button variant="outline">
+                <ExternalLink className="h-4 w-4" />
+                Demo Checkout Store
+              </Button>
+            </Link>
+            {canCreate && (
+              <Button onClick={() => setRecordOpen(true)}>
+                <PlusCircle className="h-4 w-4" />
+                Record Payment
+              </Button>
+            )}
+          </div>
         }
       />
 
@@ -301,6 +316,109 @@ export function PaymentsPage() {
             totalPages={pagination.totalPages}
             total={pagination.total}
             onPageChange={setPage}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-5 w-5 text-emerald-700" />
+            <div>
+              <CardTitle>Razorpay Gateway Transactions</CardTitle>
+              <CardDescription>
+                Server-verified Razorpay checkout payments, environment flags, and settlement state
+              </CardDescription>
+            </div>
+          </div>
+          <Badge variant="warning">
+            MODE: {String(razorpayQuery.data?.mode || 'test').toUpperCase()}
+          </Badge>
+        </CardHeader>
+        <CardContent className="p-0">
+          <DataTable
+            keyField="id"
+            isLoading={razorpayQuery.isLoading}
+            isError={razorpayQuery.isError}
+            errorMessage={getApiErrorMessage(razorpayQuery.error)}
+            onRetry={razorpayQuery.refetch}
+            data={razorpayQuery.data?.payments || []}
+            emptyTitle="No Razorpay transactions yet"
+            emptyDescription="Complete a test purchase via /demo/store to inspect Razorpay order and signature verification details."
+            columns={[
+              {
+                key: 'razorpayPaymentId',
+                header: 'Payment ID',
+                render: (r) => (
+                  <span className="font-mono text-xs font-semibold text-slate-900">
+                    {r.razorpayPaymentId || r.paymentNumber}
+                  </span>
+                ),
+              },
+              {
+                key: 'orderId',
+                header: 'Order ID',
+                render: (r) => (
+                  <div className="text-xs">
+                    <p className="font-medium text-slate-900">
+                      {r.order?.orderNumber || '—'}
+                    </p>
+                    <p className="font-mono text-slate-500">
+                      {r.razorpayOrderId || '—'}
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                key: 'customer',
+                header: 'Customer',
+                render: (r) => r.customer?.name || 'Walk-in',
+              },
+              {
+                key: 'amountPaise',
+                header: 'Amount',
+                align: 'right',
+                render: (r) => formatPaise(r.amountPaise, currency),
+              },
+              {
+                key: 'method',
+                header: 'Method',
+                render: (r) => (
+                  <Badge>{r.gatewayMethodDetail || r.method}</Badge>
+                ),
+              },
+              {
+                key: 'status',
+                header: 'Status',
+                render: (r) => (
+                  <Badge
+                    variant={
+                      r.status === 'completed'
+                        ? 'success'
+                        : r.status === 'pending'
+                          ? 'warning'
+                          : 'danger'
+                    }
+                  >
+                    {r.status}
+                  </Badge>
+                ),
+              },
+              {
+                key: 'paidAt',
+                header: 'Timestamp',
+                render: (r) => formatDateTime(r.paidAt || r.createdAt),
+              },
+              {
+                key: 'gatewayEnvironment',
+                header: 'Environment',
+                render: (r) => (
+                  <Badge variant={r.gatewayEnvironment === 'live' ? 'danger' : 'warning'}>
+                    {(r.gatewayEnvironment || 'test').toUpperCase()}
+                  </Badge>
+                ),
+              },
+            ]}
           />
         </CardContent>
       </Card>

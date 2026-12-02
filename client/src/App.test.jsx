@@ -18,6 +18,7 @@ import * as expenseService from '@/services/expenseService';
 import * as reportService from '@/services/reportService';
 import * as aiService from '@/services/aiService';
 import * as growthService from '@/services/growthService';
+import * as razorpayService from '@/services/razorpayService';
 
 vi.mock('@/services/authService', () => ({
   fetchCurrentUser: vi.fn(),
@@ -159,6 +160,17 @@ vi.mock('@/services/growthService', () => ({
   fetchGrowthRecommendations: vi.fn(),
   fetchGrowthIntegrations: vi.fn(),
   triggerCsvDownload: vi.fn(),
+}));
+
+vi.mock('@/services/razorpayService', () => ({
+  readDemoCart: vi.fn(() => []),
+  writeDemoCart: vi.fn(),
+  loadRazorpayCheckoutScript: vi.fn(),
+  fetchDemoCatalog: vi.fn(),
+  createRazorpayOrder: vi.fn(),
+  verifyRazorpayPayment: vi.fn(),
+  reportRazorpayFailure: vi.fn(),
+  fetchRazorpayPayments: vi.fn(),
 }));
 
 const emptyDashboardPayload = {
@@ -334,6 +346,30 @@ describe('RetailFlow ERP Frontend Integration Tests', () => {
     });
     growthService.fetchGrowthRecommendations.mockResolvedValue({ recommendations: [] });
     growthService.fetchGrowthIntegrations.mockResolvedValue({ connectors: [] });
+    razorpayService.fetchRazorpayPayments.mockResolvedValue({
+      mode: 'test',
+      payments: [],
+      pagination: { page: 1, limit: 20, total: 0, totalPages: 1 },
+    });
+    razorpayService.fetchDemoCatalog.mockResolvedValue({
+      mode: 'test',
+      demoStoreAvailable: true,
+      companyName: '[DEMO] RetailFlow Flagship Store',
+      currency: 'INR',
+      products: [
+        {
+          id: 'p_demo_1',
+          name: 'Demo Himalayan Tea',
+          sku: 'DEMO-TEA-500',
+          description: 'Controlled demo tea',
+          categoryName: 'Beverages',
+          sellingPricePaise: 26000,
+          taxRateBps: 500,
+          availableStock: 10,
+          isDemoProduct: true,
+        },
+      ],
+    });
   });
 
   it('redirects unauthenticated visitors to Login and validates empty form', async () => {
@@ -390,6 +426,9 @@ describe('RetailFlow ERP Frontend Integration Tests', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Payments' }));
     expect(
       await screen.findByText('Payment Ledger', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText('Razorpay Gateway Transactions', {}, { timeout: 5000 })
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: 'Invoices' }));
@@ -507,6 +546,23 @@ describe('RetailFlow ERP Frontend Integration Tests', () => {
     expect(
       await screen.findByText('AI Business Recommendations & Integrations', {}, { timeout: 5000 })
     ).toBeInTheDocument();
+  });
+
+  it('renders /demo/store public Razorpay TEST MODE storefront and supports Add to Cart', async () => {
+    window.history.pushState({}, '', '/demo/store');
+    authService.fetchCurrentUser.mockRejectedValueOnce(new Error('Unauthorized'));
+
+    render(<App />);
+
+    expect(
+      await screen.findByText('Demo Himalayan Tea', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
+    expect(screen.getByText('TEST MODE')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /add to cart/i }));
+    expect(await screen.findByText('1 in cart')).toBeInTheDocument();
+
+    window.history.pushState({}, '', '/');
   });
 
   it('displays error state when dashboard API fails and allows retry', async () => {

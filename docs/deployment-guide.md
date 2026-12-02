@@ -46,6 +46,10 @@ A Render blueprint is pre-configured at [`render.yaml`](../render.yaml) (`retail
 | `EMAIL_TRANSPORT` | `smtp` for live password reset emails (`memory` allowed only in local dev/test) | `smtp` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` | Outbound SMTP relay host/port/TLS settings | `smtp.resend.com` / `587` / `false` |
 | `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | SMTP authentication credentials & verified sender address | `no-reply@yourdomain.com` |
+| `RAZORPAY_KEY_ID` | Razorpay Key ID (`rzp_test_...` strictly required when `RAZORPAY_MODE=test`) | `rzp_test_...` |
+| `RAZORPAY_KEY_SECRET` | Server-only Razorpay Key Secret (never exposed to browser) | Secret string |
+| `RAZORPAY_WEBHOOK_SECRET` | Secret configured in Razorpay Dashboard for raw-body `x-razorpay-signature` webhooks | Secret string |
+| `RAZORPAY_MODE` | Checkout mode (`test` refuses `rzp_live_*` keys) | `test` |
 | `BCRYPT_SALT_ROUNDS` | Optional bcrypt cost factor (default `10`) | `10` |
 
 ### Reverse Proxy, Replica Set & Cookie Checklist

@@ -38,6 +38,7 @@ const expenseRoutes = require('./modules/expenses/expense.routes');
 const reportRoutes = require('./modules/reports/report.routes');
 const aiRoutes = require('./modules/ai/ai.routes');
 const growthRoutes = require('./modules/growth/growth.routes');
+const razorpayRoutes = require('./modules/razorpay/razorpay.routes');
 
 const app = express();
 
@@ -132,6 +133,7 @@ app.use('/api/v1/expenses', expenseRoutes);
 app.use('/api/v1/reports', reportRoutes);
 app.use('/api/v1/ai', aiRoutes);
 app.use('/api/v1/growth', growthRoutes);
+app.use('/api/v1/razorpay', razorpayRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

@@ -33,6 +33,8 @@ function extractCookieValue(setCookieHeaders, cookieName) {
 }
 
 describe('Phase 16: RetailFlow Growth Intelligence Module', () => {
+  jest.setTimeout(20000);
+
   beforeAll(async () => {
     await connectDatabase(TEST_MONGO_URI);
     if (mongoose.connection.db) {

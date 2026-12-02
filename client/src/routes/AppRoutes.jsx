@@ -33,6 +33,10 @@ const ProductDemandPage = lazy(() => import('@/pages/growth/ProductDemandPage'))
 const MarketingCampaignsPage = lazy(() => import('@/pages/growth/MarketingCampaignsPage'));
 const CampaignPerformancePage = lazy(() => import('@/pages/growth/CampaignPerformancePage'));
 const AiRecommendationsPage = lazy(() => import('@/pages/growth/AiRecommendationsPage'));
+const DemoStorePage = lazy(() => import('@/pages/demo/DemoStorePage'));
+const DemoCheckoutPage = lazy(() => import('@/pages/demo/DemoCheckoutPage'));
+const DemoPaymentSuccessPage = lazy(() => import('@/pages/demo/DemoPaymentSuccessPage'));
+const DemoPaymentFailurePage = lazy(() => import('@/pages/demo/DemoPaymentFailurePage'));
 
 function RouteLoadingFallback() {
   return (
@@ -46,6 +50,11 @@ function AppRoutes() {
   return (
     <Suspense fallback={<RouteLoadingFallback />}>
       <Routes>
+        <Route path="/demo/store" element={<DemoStorePage />} />
+        <Route path="/demo/checkout" element={<DemoCheckoutPage />} />
+        <Route path="/demo/payment/success" element={<DemoPaymentSuccessPage />} />
+        <Route path="/demo/payment/failure" element={<DemoPaymentFailurePage />} />
+
         <Route element={<PublicOnlyRoute />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
