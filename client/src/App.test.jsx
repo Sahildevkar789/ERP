@@ -19,6 +19,7 @@ import * as reportService from '@/services/reportService';
 import * as aiService from '@/services/aiService';
 import * as growthService from '@/services/growthService';
 import * as razorpayService from '@/services/razorpayService';
+import * as assistantService from '@/services/assistantService';
 
 vi.mock('@/services/authService', () => ({
   fetchCurrentUser: vi.fn(),
@@ -171,6 +172,17 @@ vi.mock('@/services/razorpayService', () => ({
   verifyRazorpayPayment: vi.fn(),
   reportRazorpayFailure: vi.fn(),
   fetchRazorpayPayments: vi.fn(),
+}));
+
+vi.mock('@/services/assistantService', () => ({
+  sendAssistantMessage: vi.fn(),
+  fetchAssistantConversations: vi.fn(),
+  fetchAssistantConversation: vi.fn(),
+  deleteAssistantConversation: vi.fn(),
+  fetchAssistantDocuments: vi.fn(),
+  uploadAssistantDocument: vi.fn(),
+  reindexAssistantDocument: vi.fn(),
+  deleteAssistantDocument: vi.fn(),
 }));
 
 const emptyDashboardPayload = {
@@ -596,5 +608,141 @@ describe('RetailFlow ERP Frontend Integration Tests', () => {
     expect(
       screen.getAllByRole('button', { name: /retry/i }).length
     ).toBeGreaterThan(0);
+  });
+
+  it('renders /assistant chatbot, sends a question with cited sources, and displays Knowledge Base tab', async () => {
+    authService.fetchCurrentUser.mockResolvedValueOnce({
+      id: 'u1',
+      name: 'Alice Admin',
+      email: 'alice@alpha.test',
+      companyId: 'c1',
+      role: {
+        id: 'r1',
+        name: 'Company Admin',
+        permissions: ['company:read', 'notifications:read', 'assistant:read', 'assistant:create', 'assistant:update', 'assistant:deactivate'],
+      },
+      company: {
+        id: 'c1',
+        name: 'Alpha Retail Pvt Ltd',
+        businessType: 'retail_shop',
+        currency: 'INR',
+        timezone: 'Asia/Kolkata',
+      },
+    });
+    assistantService.fetchAssistantConversations.mockResolvedValue({
+      conversations: [],
+      pagination: { page: 1, limit: 30, total: 0, totalPages: 1 },
+    });
+    assistantService.fetchAssistantDocuments.mockResolvedValue([
+      {
+        _id: 'doc1',
+        title: 'Store Return SOP',
+        originalFilename: 'returns.pdf',
+        fileExt: '.pdf',
+        sizeBytes: 2048,
+        chunkCount: 4,
+        status: 'indexed',
+        embeddingModel: 'all-MiniLM-L6-v2',
+      },
+    ]);
+    assistantService.fetchAssistantConversation.mockResolvedValue({
+      _id: 'conv1',
+      title: 'What was our total sales revenue last month?',
+      messages: [
+        {
+          role: 'user',
+          content: 'What was our total sales revenue last month?',
+        },
+        {
+          role: 'assistant',
+          content: 'Total verified sales revenue is ₹1,250.00.',
+          modelProvider: 'grounded_local',
+          reportingPeriod: 'Last Calendar Month',
+          currency: 'INR',
+          sources: [
+            {
+              sourceType: 'erp_tool',
+              title: 'ERP Query: sales_summary',
+              reference: 'Last Calendar Month',
+              excerpt: 'Total verified sales revenue is ₹1,250.00.',
+              score: 1,
+            },
+          ],
+        },
+      ],
+    });
+    assistantService.sendAssistantMessage.mockResolvedValue({
+      conversationId: 'conv1',
+      title: 'What was our total sales revenue last month?',
+      message: {
+        role: 'assistant',
+        content: 'Total verified sales revenue is ₹1,250.00.',
+        modelProvider: 'grounded_local',
+        reportingPeriod: 'Last Calendar Month',
+        currency: 'INR',
+        dataLimitations: [],
+        sources: [
+          {
+            sourceType: 'erp_tool',
+            title: 'ERP Query: sales_summary',
+            reference: 'Last Calendar Month',
+            excerpt: 'Total verified sales revenue is ₹1,250.00.',
+            score: 1,
+          },
+        ],
+      },
+      conversation: {
+        _id: 'conv1',
+        messages: [
+          {
+            role: 'user',
+            content: 'What was our total sales revenue last month?',
+          },
+          {
+            role: 'assistant',
+            content: 'Total verified sales revenue is ₹1,250.00.',
+            modelProvider: 'grounded_local',
+            reportingPeriod: 'Last Calendar Month',
+            currency: 'INR',
+            sources: [
+              {
+                sourceType: 'erp_tool',
+                title: 'ERP Query: sales_summary',
+                reference: 'Last Calendar Month',
+                excerpt: 'Total verified sales revenue is ₹1,250.00.',
+                score: 1,
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    window.history.pushState({}, '', '/assistant');
+    render(<App />);
+
+    expect(
+      await screen.findByText('AI Business Assistant & Knowledge Base', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'What was our total sales revenue last month?',
+      })
+    );
+
+    expect(
+      (
+        await screen.findAllByText(
+          'Total verified sales revenue is ₹1,250.00.',
+          {},
+          { timeout: 5000 }
+        )
+      ).length
+    ).toBeGreaterThan(0);
+    expect(screen.getByText('ERP Query: sales_summary')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Knowledge Base \(1\)/i }));
+    expect(await screen.findByText('Store Return SOP')).toBeInTheDocument();
   });
 });

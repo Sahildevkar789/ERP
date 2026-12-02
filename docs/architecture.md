@@ -11,6 +11,7 @@ flowchart LR
     Server -->|"Mongoose ODM (Tenant companyId)"| DB[("MongoDB / Atlas Replica Set")]
     Server -->|"POST /api/ai/* (X-AI-Service-Secret)"| AI["FastAPI ML Service (ai-service/)"]
     AI -->|"Joblib / In-Memory Models"| Models["Sales & Inventory Forecasters"]
+    AI -->|"Sentence Transformers + ChromaDB"| Chroma[("Tenant-Isolated RAG Vectors")]
 ```
 
 ## 2. Service Responsibilities
@@ -34,12 +35,14 @@ flowchart LR
      - `payments`, `invoices` — Partial/multi-method payments, HMAC-SHA256 webhook verification, server-generated PDF invoices via `pdfkit`.
      - `expenses`, `reports`, `dashboard`, `notifications` — Expense approvals/CSV export, profit & operational reports, low-stock/dashboard KPIs.
      - `ai` — Aggregates tenant historical sales/inventory/products and forwards requests securely to FastAPI, falling back deterministically if `ai-service` is offline or unconfigured.
+     - `assistant` — RetailFlow AI Business Assistant & RAG Knowledge Base (`/api/v1/assistant`): executes whitelisted RBAC-gated ERP aggregation tools (never arbitrary LLM DB queries), manages conversation history & file signature checks, and coordinates with FastAPI for document chunking, vector retrieval, and prompt-injection-guarded synthesis.
      - `growth` — RetailFlow Growth Intelligence module: sales/customer retention analytics, seasonal festival calendar, FastAPI 7/30/90-day seasonal & product demand forecasts, marketing campaigns & UTM order attribution (`CTR`, `Conversion Rate`, `CPC`, `CPA`, `ROAS`), evidence-backed AI recommendations, and future-ready external integration status (`GA4`, `Google Ads`, `Meta Ads`, `Email`).
 
 3. **AI / Analytics Service (`ai-service/`)**
-   - Built with Python `3.12`, FastAPI `0.115.6`, Pandas `2.2.3`, NumPy `2.2.1`, Scikit-learn `1.6.0`, XGBoost `2.1.3`, and Joblib `1.4.2`.
+   - Built with Python `3.12`, FastAPI `0.115.6`, Pandas `2.2.3`, NumPy `2.2.1`, Scikit-learn `1.6.0`, XGBoost `2.1.3`, Joblib `1.4.2`, Sentence Transformers `6.3.0`, ChromaDB `1.5.9`, `pypdf` `7.2.0`, and `python-docx` `1.2.0`.
    - Completely decoupled from MongoDB: accepts structured, tenant-scoped JSON aggregated by Express and verifies `X-AI-Service-Secret` with constant-time comparison (`hmac.compare_digest`).
-   - Enforces a startup `lifespan` check ensuring `MODEL_PATH` exists and `AI_SERVICE_SECRET` is configured (`>= 12` chars in production/startup).
+   - Enforces startup `lifespan` checks ensuring `MODEL_PATH` and `CHROMA_PATH` directories exist and `AI_SERVICE_SECRET` is configured (`>= 12` chars).
+   - Stores RAG document embeddings in persistent ChromaDB strictly partitioned by `company_id` metadata filters, strips instruction-like prompt injections from `<untrusted_document>` excerpts, and supports configurable `LLM_PROVIDER` (`grounded_local`, `openai`, `gemini`).
 
 ## 3. Request Lifecycle & Security Controls
 

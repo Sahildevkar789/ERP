@@ -4,6 +4,7 @@ import { Sidebar } from '@/components/common/Sidebar';
 import { Navbar } from '@/components/common/Navbar';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import { LoadingState } from '@/components/common/LoadingState';
+import { FloatingAssistantWidget } from '@/components/assistant/FloatingAssistantWidget';
 import { SIDEBAR_NAVIGATION } from '@/routes/navigation';
 
 function DashboardLayout() {
@@ -61,6 +62,7 @@ function DashboardLayout() {
             <Outlet />
           </Suspense>
         </main>
+        <FloatingAssistantWidget />
       </div>
     </div>
   );

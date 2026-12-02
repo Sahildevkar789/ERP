@@ -1,6 +1,7 @@
 import {
   ArrowLeftRight,
   BarChart3,
+  Bot,
   Boxes,
   BrainCircuit,
   Building2,
@@ -154,6 +155,13 @@ export const SIDEBAR_NAVIGATION = [
         to: '/ai-insights',
         icon: BrainCircuit,
         permission: ['ai_insights', 'read'],
+      },
+      {
+        key: 'ai-assistant',
+        label: 'AI Assistant',
+        to: '/assistant',
+        icon: Bot,
+        permission: ['assistant', 'read'],
       },
     ],
   },

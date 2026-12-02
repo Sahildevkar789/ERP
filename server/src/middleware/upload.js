@@ -6,8 +6,10 @@ const { generateRandomToken } = require('../utils/crypto');
 
 const PRODUCT_UPLOAD_DIR = path.resolve(__dirname, '../../uploads/products');
 const EXPENSE_UPLOAD_DIR = path.resolve(__dirname, '../../uploads/expenses');
+const ASSISTANT_UPLOAD_DIR = path.resolve(__dirname, '../../uploads/assistant');
 fs.mkdirSync(PRODUCT_UPLOAD_DIR, { recursive: true });
 fs.mkdirSync(EXPENSE_UPLOAD_DIR, { recursive: true });
+fs.mkdirSync(ASSISTANT_UPLOAD_DIR, { recursive: true });
 
 const ALLOWED_IMAGE_MIME = new Map([
   ['image/jpeg', '.jpg'],
@@ -150,12 +152,110 @@ function validateUploadedMagicBytes(allowedMimes) {
   };
 }
 
+const ALLOWED_ASSISTANT_MIME = new Map([
+  ['application/pdf', '.pdf'],
+  [
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.docx',
+  ],
+  ['text/plain', '.txt'],
+  ['text/csv', '.csv'],
+  ['application/vnd.ms-excel', '.csv'],
+]);
+
+function resolveAssistantExt(file) {
+  const origExt = path.extname(file.originalname || '').toLowerCase();
+  if (origExt === '.csv' && ['text/csv', 'text/plain', 'application/vnd.ms-excel', 'application/csv'].includes(file.mimetype)) {
+    return '.csv';
+  }
+  if (origExt === '.txt' && file.mimetype === 'text/plain') {
+    return '.txt';
+  }
+  return ALLOWED_ASSISTANT_MIME.get(file.mimetype) || null;
+}
+
+const uploadAssistantDocument = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, cb) => cb(null, ASSISTANT_UPLOAD_DIR),
+    filename: (_req, file, cb) => {
+      const ext = resolveAssistantExt(file);
+      if (!ext) {
+        return cb(new ApiError(400, 'Only PDF, DOCX, TXT, and CSV documents are allowed'));
+      }
+      return cb(null, `${Date.now()}-${generateRandomToken(10)}${ext}`);
+    },
+  }),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const ext = resolveAssistantExt(file);
+    if (!ext) {
+      return cb(
+        new ApiError(400, 'Only PDF, DOCX, TXT, and CSV documents are allowed')
+      );
+    }
+    return cb(null, true);
+  },
+});
+
+async function validateAssistantDocumentSignature(req, _res, next) {
+  if (!req.file || !req.file.path) return next();
+  try {
+    const ext = path.extname(req.file.filename).toLowerCase();
+    const fh = await fs.promises.open(req.file.path, 'r');
+    const sample = Buffer.alloc(512);
+    let bytesRead = 0;
+    try {
+      const res = await fh.read(sample, 0, 512, 0);
+      bytesRead = res.bytesRead;
+    } finally {
+      await fh.close();
+    }
+
+    const buf = sample.subarray(0, bytesRead);
+    let valid = false;
+    if (ext === '.pdf') {
+      valid = bytesRead >= 5 && buf.toString('ascii', 0, 5) === '%PDF-';
+    } else if (ext === '.docx') {
+      valid =
+        bytesRead >= 4 &&
+        buf[0] === 0x50 &&
+        buf[1] === 0x4b &&
+        buf[2] === 0x03 &&
+        buf[3] === 0x04;
+    } else if (ext === '.txt' || ext === '.csv') {
+      const hasNull = buf.includes(0x00);
+      const isExeOrElf =
+        (bytesRead >= 2 && buf[0] === 0x4d && buf[1] === 0x5a) ||
+        (bytesRead >= 4 && buf.toString('ascii', 0, 4) === '\x7fELF') ||
+        (bytesRead >= 4 && buf[0] === 0x50 && buf[1] === 0x4b);
+      valid = bytesRead > 0 && !hasNull && !isExeOrElf;
+    }
+
+    if (!valid) {
+      await fs.promises.unlink(req.file.path).catch(() => {});
+      return next(
+        new ApiError(
+          400,
+          'Uploaded document contents do not match an allowed file signature'
+        )
+      );
+    }
+    return next();
+  } catch (err) {
+    await fs.promises.unlink(req.file.path).catch(() => {});
+    return next(err);
+  }
+}
+
 module.exports = {
   PRODUCT_UPLOAD_DIR,
   EXPENSE_UPLOAD_DIR,
+  ASSISTANT_UPLOAD_DIR,
   uploadProductImage,
   uploadCsvMemory,
   uploadExpenseAttachment,
+  uploadAssistantDocument,
   validateImageMagicBytes: validateUploadedMagicBytes(ALLOWED_IMAGE_MIME),
   validateAttachmentMagicBytes: validateUploadedMagicBytes(ALLOWED_ATTACHMENT_MIME),
+  validateAssistantDocumentSignature,
 };

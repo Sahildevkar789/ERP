@@ -7,6 +7,12 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     ai_service_secret: str = "dev_internal_ai_service_secret_replace_in_production"
     model_path: str = "./app/models/saved"
+    chroma_path: str = "./chroma_data"
+    embedding_model: str = "all-MiniLM-L6-v2"
+    llm_provider: str = "grounded_local"
+    llm_api_key: str = ""
+    llm_model: str = ""
+    llm_base_url: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",

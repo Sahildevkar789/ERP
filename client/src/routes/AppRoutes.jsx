@@ -26,6 +26,7 @@ const InvoicesPage = lazy(() => import('@/pages/invoices/InvoicesPage'));
 const ExpensesPage = lazy(() => import('@/pages/invoices/ExpensesPage'));
 const ReportsPage = lazy(() => import('@/pages/reports/ReportsPage'));
 const AiInsightsPage = lazy(() => import('@/pages/reports/AiInsightsPage'));
+const AssistantPage = lazy(() => import('@/pages/assistant/AssistantPage'));
 const GrowthOverviewPage = lazy(() => import('@/pages/growth/GrowthOverviewPage'));
 const SalesTrendsPage = lazy(() => import('@/pages/growth/SalesTrendsPage'));
 const SeasonalForecastPage = lazy(() => import('@/pages/growth/SeasonalForecastPage'));
@@ -84,6 +85,7 @@ function AppRoutes() {
             <Route path="/expenses" element={<ExpensesPage />} />
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/ai-insights" element={<AiInsightsPage />} />
+            <Route path="/assistant" element={<AssistantPage />} />
             <Route path="/growth/overview" element={<GrowthOverviewPage />} />
             <Route path="/growth/sales-trends" element={<SalesTrendsPage />} />
             <Route path="/growth/seasonal" element={<SeasonalForecastPage />} />

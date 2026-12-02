@@ -25,6 +25,7 @@ RetailFlow ERP enables retail stores, supermarkets, electronics shops, wholesale
 - **Payments & Invoicing**: Cash, UPI, Card, and Bank Transfer payments, partial/multi-payment tracking, authorized refunds, HMAC-SHA256 gateway webhook verification, and downloadable A4 PDF invoices (`pdfkit`).
 - **Expenses & Business Reports**: Categorized expense tracking with receipts/CSV export, date-filtered Sales, Inventory, Purchases, Expenses, and Net Profit reports.
 - **AI/ML Forecasting Microservice**: Chronological time-series comparison (Ridge Regression & XGBoost vs 7-day Moving Average baseline with `MAE`, `RMSE`, `WAPE`, `MAPE`), days-of-stock-remaining estimation, suggested reorder dates/quantities, and product velocity trends.
+- **RetailFlow AI Business Assistant (`/assistant` + Floating Chat Widget)**: Tenant-isolated business Q&A and document RAG chatbot powered by **Sentence Transformers** (`all-MiniLM-L6-v2`) + **ChromaDB** for `.pdf`, `.docx`, `.txt`, and `.csv` knowledge-base ingestion, paired with whitelisted RBAC-gated ERP aggregation tools (sales, inventory, low stock, orders, purchases, suppliers, customers, expenses, profit) and configurable LLM provider support (`grounded_local`, `openai`, `gemini`).
 - **RetailFlow Growth Intelligence (`/growth/*`)**: Sales & customer retention analytics across `today`/`7d`/`30d`/`90d`/`12m`/custom filters, editable seasonal/festival calendar (`Diwali`, `Holi`, `Eid`, `Christmas`, `New Year`, `Summer`/`Monsoon`/`Winter`), `7/30/90`-day FastAPI seasonal & product demand forecasts, marketing campaign management with manual performance tracking + UTM sales attribution (`CTR`, `Conversion`, `CPC`, `CPA`, `ROAS`), evidence-backed AI recommendations, CSV exports, and future-ready GA4/Google Ads/Meta Ads integration status.
 
 ---
@@ -35,7 +36,7 @@ RetailFlow ERP enables retail stores, supermarkets, electronics shops, wholesale
 | --- | --- |
 | **Frontend (`client/`)** | React `18.3.1`, Vite `6.0.6`, Tailwind CSS `3.4.17`, React Router `7.1.1`, TanStack Query `5.62.7`, Axios `1.7.9`, React Hook Form `7.54.2`, Zod `3.24.1`, Recharts `2.15.0`, Lucide React `0.468.0`, Vitest `2.1.8` |
 | **Backend (`server/`)** | Node.js, Express `4.21.2`, Mongoose `8.9.3` (MongoDB), Zod `3.24.1`, JWT (`jsonwebtoken`), `bcrypt`, Helmet, CORS, Rate Limiter, Multer `2.5.0`, PDFKit `0.15.0`, Swagger (`swagger-jsdoc` / `swagger-ui-express`), Jest `29.7.0` + Supertest |
-| **AI Service (`ai-service/`)** | Python `3.12`, FastAPI `0.115.6`, Uvicorn `0.34.0`, Pandas `2.2.3`, NumPy `2.2.1`, Scikit-learn `1.6.0`, XGBoost `2.1.3`, Joblib `1.4.2`, Pytest `8.3.4` |
+| **AI Service (`ai-service/`)** | Python `3.12`, FastAPI `0.115.6`, Uvicorn `0.34.0`, Pandas `2.2.3`, NumPy `2.2.1`, Scikit-learn `1.6.0`, XGBoost `2.1.3`, Joblib `1.4.2`, Sentence Transformers `6.3.0`, ChromaDB `1.5.9`, PyPDF `7.2.0`, `python-docx` `1.2.0`, Pytest `8.3.4` |
 
 ---
 
@@ -137,6 +138,10 @@ Copy each `.env.example` to `.env` inside its respective directory (`server/.env
 | --- | --- | --- |
 | `AI_SERVICE_SECRET` | *(must match server `AI_SERVICE_SECRET`)* | Constant-time header auth secret (`X-AI-Service-Secret`) |
 | `MODEL_PATH` | `./app/models/saved` | Joblib / saved model directory |
+| `CHROMA_PATH` | `./chroma_data` | Persistent ChromaDB vector store path |
+| `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | Sentence Transformers model used for document & FAQ embeddings |
+| `LLM_PROVIDER` | `grounded_local` | Assistant synthesis mode (`grounded_local`, `openai`, or `gemini`) |
+| `LLM_API_KEY`, `LLM_MODEL` | *(empty by default)* | Optional external LLM API key & model override (never exposed to browser) |
 
 ---
 

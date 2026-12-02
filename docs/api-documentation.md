@@ -195,3 +195,26 @@ All routes require `growth_intelligence` RBAC permissions (`read`, `create`, `up
 | `POST` | `/razorpay/payment-failed` | `authenticate` + CSRF + `payments:create` | Records failed gateway attempt without touching inventory or settling order |
 | `POST` | `/razorpay/webhook` | Raw-body HMAC (`x-razorpay-signature`) | Handles `payment.captured`, `order.paid`, and `payment.failed` idempotently using `x-razorpay-event-id` + atomic claim |
 | `GET` | `/razorpay/payments` | `authenticate` + `payments:read` | Lists Razorpay gateway transactions & environment badges (`test`/`live`) for the Admin dashboard |
+
+---
+
+## 13. AI Business Assistant & RAG Knowledge Base (`/api/v1/assistant`)
+
+All routes require `authenticate` and `assistant` RBAC permissions (`read`, `create`, `update`, `deactivate`). Uploaded files (`.pdf`, `.docx`, `.txt`, `.csv`, max `5 MB`) pass magic-byte signature validation before SentenceTransformer + ChromaDB indexing.
+
+| Method | Endpoint | Protection / Permission | Description |
+| --- | --- | --- | --- |
+| `POST` | `/assistant/chat` | `assistant:create` + CSRF + chat rate limiter | Runs whitelisted RBAC-gated ERP tools + company-scoped ChromaDB RAG query + FastAPI grounded reply |
+| `GET` | `/assistant/conversations` | `assistant:read` | Lists paginated assistant conversations owned by the authenticated user & company |
+| `GET` | `/assistant/conversations/:id` | `assistant:read` | Retrieves full message history, sources, reporting periods, and model provider metadata |
+| `DELETE` | `/assistant/conversations/:id` | `assistant:read` + CSRF | Deletes a user's conversation inside their company |
+| `POST` | `/assistant/documents/upload` | `assistant:update` + CSRF | Uploads `.pdf`/`.docx`/`.txt`/`.csv`, validates signature, extracts text, chunks, and indexes in ChromaDB |
+| `GET` | `/assistant/documents` | `assistant:read` | Lists company-scoped uploaded knowledge base documents and indexing statuses |
+| `POST` | `/assistant/documents/:id/reindex` | `assistant:update` + CSRF | Re-extracts, re-chunks, and replaces ChromaDB vectors for a company document |
+| `DELETE` | `/assistant/documents/:id` | `assistant:deactivate` + CSRF | Deletes uploaded document file, MongoDB metadata, and tenant-scoped ChromaDB vectors |
+
+### Internal FastAPI RAG & Assistant Endpoints (`/api/ai`)
+- `POST /api/ai/rag/ingest` — Extracts `.pdf`/`.docx`/`.txt`/`.csv`, chunks text, generates `all-MiniLM-L6-v2` embeddings, and upserts `company_id`-tagged chunks into ChromaDB.
+- `DELETE /api/ai/rag/documents/{company_id}/{document_id}` — Deletes vectors matching `company_id` + `document_id`.
+- `POST /api/ai/rag/query` — Queries ChromaDB strictly filtered by `company_id` plus built-in RetailFlow ERP FAQs.
+- `POST /api/ai/assistant/chat` — Synthesizes grounded Markdown answers with citations and prompt-injection filtering.

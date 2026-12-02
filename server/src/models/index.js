@@ -22,6 +22,8 @@ const MarketingCampaign = require('./MarketingCampaign.model');
 const MarketingAttribution = require('./MarketingAttribution.model');
 const BusinessEvent = require('./BusinessEvent.model');
 const ForecastRun = require('./ForecastRun.model');
+const AssistantDocument = require('./AssistantDocument.model');
+const AssistantConversation = require('./AssistantConversation.model');
 
 module.exports = {
   Company,
@@ -48,4 +50,6 @@ module.exports = {
   MarketingAttribution,
   BusinessEvent,
   ForecastRun,
+  AssistantDocument,
+  AssistantConversation,
 };

@@ -30,6 +30,7 @@ ai-service/.venv/
 # Saved ML model artifacts (local binaries)
 ai-service/app/models/saved/*.joblib
 ai-service/app/models/saved/*.pkl
+ai-service/chroma_data/
 
 # Logs & runtime
 logs/
