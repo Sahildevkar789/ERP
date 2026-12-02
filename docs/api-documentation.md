@@ -1,0 +1,158 @@
+# RetailFlow ERP — REST API Documentation
+
+- **Base URL (Backend)**: `/api/v1` (Interactive OpenAPI / Swagger UI available at `/api/v1/docs`)
+- **Base URL (AI Microservice)**: `/api/ai` (Internal service-to-service API called by Express)
+- **Authentication**: `HttpOnly` JWT cookie (`accessToken`) or `Authorization: Bearer <token>` header.
+- **CSRF Protection**: State-changing routes (`POST`, `PATCH`, `DELETE`) protected by `csrfProtection` require the `csrfToken` cookie paired with an `X-CSRF-Token` request header (obtainable via `GET /api/v1/auth/csrf-token`).
+- **Response Envelope**:
+  - Success: `{ "success": true, "message": "...", "data": ... }` (plus `"meta"` on paginated endpoints)
+  - Error: `{ "success": false, "message": "...", "errors": [...] }`
+
+---
+
+## 1. System Health
+
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/health` & `/api/v1/health` | Public | Backend liveness, uptime, DB state, replica-set indicator |
+| `GET` | `/api/ai/health` (FastAPI) | Public | AI service liveness and configuration check |
+
+---
+
+## 2. Authentication (`/api/v1/auth`)
+
+| Method | Endpoint | Protection | Description |
+| --- | --- | --- | --- |
+| `GET` | `/auth/csrf-token` | Public | Issues/refreshes double-submit CSRF cookie & returns `{ csrfToken }` |
+| `POST` | `/auth/register` | Rate-limited | Creates a new tenant `Company`, default 8 roles, main `Warehouse`, and admin `User` |
+| `POST` | `/auth/login` | Rate-limited | Authenticates credentials, sets `accessToken`, `refreshToken`, `csrfToken` cookies |
+| `POST` | `/auth/logout` | CSRF | Revokes current refresh token family and clears auth cookies |
+| `POST` | `/auth/refresh` | CSRF | Rotates refresh token (`7d`) and re-issues `accessToken` (`15m`) |
+| `GET` | `/auth/me` | `authenticate` | Returns authenticated user, role permissions, and company summary |
+| `POST` | `/auth/change-password` | `authenticate` + CSRF | Updates password after verifying current password |
+| `POST` | `/auth/forgot-password` | Rate-limited | Generates a hashed password reset token |
+| `POST` | `/auth/reset-password` | Rate-limited | Resets password using a valid reset token |
+
+---
+
+## 3. Company & Staff RBAC (`/api/v1/companies`)
+
+| Method | Endpoint | Permission | Description |
+| --- | --- | --- | --- |
+| `GET` | `/companies/me` | `company:read` | Fetch current company profile, GSTIN, currency, and settings |
+| `PATCH` | `/companies/me` | `company:update` + CSRF | Update company profile and operational settings |
+| `GET` | `/companies/users` | `users:read` | List company users and available roles |
+| `POST` | `/companies/users` | `users:create` + CSRF | Create a staff user assigned to a company role |
+| `PATCH` | `/companies/users/:id` | `users:update` + CSRF | Update user role, name, phone, or active status |
+
+---
+
+## 4. Categories & Products (`/api/v1/categories`, `/api/v1/products`)
+
+| Method | Endpoint | Permission | Description |
+| --- | --- | --- | --- |
+| `GET` | `/categories` | `categories:read` | Search, filter (`isActive`), and list company categories |
+| `POST` | `/categories` | `categories:create` + CSRF | Create category |
+| `PATCH` | `/categories/:id` | `categories:update` + CSRF | Update category |
+| `DELETE` | `/categories/:id` | `categories:deactivate` + CSRF | Deactivate or delete unused category |
+| `GET` | `/products` | `products:read` | Paginated product listing with category, status, brand, search filters |
+| `GET` | `/products/search` | `products:read` | Fast lookup by name, SKU, or barcode (used by POS/PO) |
+| `POST` | `/products/upload-image` | `products:create` + CSRF | Secure image upload (type & size validated via Multer) |
+| `POST` | `/products/import` | `products:create` + CSRF | Bulk CSV product import (`text/csv` / multipart file) |
+| `GET` | `/products/export` | `products:export` | Download CSV export of company products |
+| `POST` | `/products` | `products:create` + CSRF | Create product (enforces per-company SKU & barcode uniqueness) |
+| `GET` | `/products/:id` | `products:read` | Retrieve full product details |
+| `PATCH` | `/products/:id` | `products:update` + CSRF | Update product metadata or status |
+| `DELETE` | `/products/:id` | `products:deactivate` + CSRF | Deactivate product (prevents hard-delete if transactions exist) |
+
+---
+
+## 5. Warehouses & Inventory (`/api/v1/warehouses`, `/api/v1/inventory`)
+
+| Method | Endpoint | Permission | Description |
+| --- | --- | --- | --- |
+| `GET` | `/warehouses` | `warehouses:read` | List warehouses |
+| `POST` | `/warehouses` | `warehouses:create` + CSRF | Create warehouse |
+| `PATCH` | `/warehouses/:id` | `warehouses:update` + CSRF | Update warehouse metadata/default flag |
+| `GET` | `/inventory` | `inventory:read` | Current stock levels filterable by warehouse, product, status |
+| `GET` | `/inventory/low-stock` | `inventory:read` | Items at or below `reorderLevel` |
+| `GET` | `/inventory/movements` | `stock_movements:read` | Immutable stock movement history ledger |
+| `POST` | `/inventory/adjustments` | `inventory:update` + CSRF | Record stock increase/decrease/opening stock with reason |
+| `POST` | `/inventory/transfers` | `inventory:update` + CSRF | Atomically transfer stock between two company warehouses |
+
+---
+
+## 6. Suppliers & Procurement (`/api/v1/suppliers`, `/api/v1/purchases`)
+
+| Method | Endpoint | Permission | Description |
+| --- | --- | --- | --- |
+| `GET` | `/suppliers` | `suppliers:read` | List/search suppliers |
+| `POST` | `/suppliers` | `suppliers:create` + CSRF | Create supplier |
+| `PATCH` | `/suppliers/:id` | `suppliers:update` + CSRF | Update supplier |
+| `DELETE` | `/suppliers/:id` | `suppliers:deactivate` + CSRF | Deactivate supplier |
+| `GET` | `/purchases` | `purchases:read` | List purchase orders by status/supplier/warehouse |
+| `POST` | `/purchases` | `purchases:create` + CSRF | Create Draft or Pending Approval PO |
+| `GET` | `/purchases/:id` | `purchases:read` | PO detail view with linked Goods Receipts |
+| `PATCH` | `/purchases/:id` | `purchases:update` + CSRF | Edit Draft/Pending PO |
+| `POST` | `/purchases/:id/approve` | `purchases:approve` + CSRF | Approve PO (no stock increase occurs yet) |
+| `POST` | `/purchases/:id/receive` | `goods_receipts:create` + CSRF | Create GRN, increment inventory & `StockMovement` ledger atomically |
+| `POST` | `/purchases/:id/cancel` | `purchases:deactivate` + CSRF | Cancel unreceived PO |
+
+---
+
+## 7. Customers, POS & Sales Orders (`/api/v1/customers`, `/api/v1/pos`, `/api/v1/orders`)
+
+| Method | Endpoint | Permission | Description |
+| --- | --- | --- | --- |
+| `GET` | `/customers` | `customers:read` | List/search customers |
+| `POST` | `/customers` | `customers:create` + CSRF | Create customer |
+| `GET` | `/customers/:id` | `customers:read` | Customer profile, credit limit, and order/balance summary |
+| `PATCH` | `/customers/:id` | `customers:update` + CSRF | Update customer details |
+| `GET` | `/pos/products` | `products:read` | Active products + live available warehouse stock for POS |
+| `POST` | `/pos/checkout` | `orders:create` + CSRF | Instant POS sale: creates Order, decrements stock, issues Invoice, optional Payment |
+| `GET` | `/orders` | `orders:read` | List sales & POS orders |
+| `POST` | `/orders` | `orders:create` + CSRF | Create sales order with atomic stock deduction and invoice generation |
+| `GET` | `/orders/:id` | `orders:read` | Full order & line item breakdown |
+| `POST` | `/orders/:id/cancel` | `orders:update` + CSRF | Cancel order and restore warehouse inventory |
+
+---
+
+## 8. Payments & Invoices (`/api/v1/payments`, `/api/v1/invoices`)
+
+| Method | Endpoint | Permission | Description |
+| --- | --- | --- | --- |
+| `GET` | `/payments` | `payments:read` | Paginated payment & refund ledger |
+| `POST` | `/payments` | `payments:create` + CSRF | Record inbound payment (`cash`, `upi`, `card`, `bank_transfer`) or outbound refund |
+| `GET` | `/payments/:id` | `payments:read` | Single payment transaction detail |
+| `POST` | `/payments/webhook` | HMAC Signature (`x-payment-signature`) | Verifies gateway webhook HMAC-SHA256 before settling pending payments |
+| `GET` | `/invoices` | `invoices:read` | List company invoices with payment status filter |
+| `GET` | `/invoices/:id` | `invoices:read` | Full invoice detail view |
+| `POST` | `/invoices/:id/generate-pdf` | `invoices:read` + CSRF | Streams generated A4 GST/retail PDF invoice (`application/pdf`) |
+
+---
+
+## 9. Expenses, Notifications, Dashboard & Reports
+
+| Method | Endpoint | Protection / Permission | Description |
+| --- | --- | --- | --- |
+| `GET` | `/expenses` | `expenses:read` | Filter expenses by category, status, date range |
+| `GET` | `/expenses/export` | `expenses:export` | Export filtered expenses as CSV |
+| `POST` | `/expenses/upload-attachment` | `expenses:create` + CSRF | Upload receipt attachment securely |
+| `POST` | `/expenses` | `expenses:create` + CSRF | Create expense entry |
+| `PATCH` | `/expenses/:id` | `expenses:update` + CSRF | Update or approve/reject expense |
+| `GET` | `/notifications` | `notifications:read` | List unread/all notifications (`low_stock`, alerts) |
+| `PATCH` | `/notifications/:id/read` | `notifications:read` + CSRF | Mark single notification read |
+| `PATCH` | `/notifications/read-all` | `notifications:read` + CSRF | Mark all company notifications read |
+| `GET` | `/dashboard/overview` | `authenticate` | Combined summary KPIs, 7/30d sales trend, top products, low stock, recent orders |
+| `GET` | `/dashboard/{summary,sales-chart,top-products,low-stock,recent-orders}` | `authenticate` | Individual dashboard widgets |
+| `GET` | `/reports/{sales,inventory,purchases,expenses,profit}` | `reports:read` | Operational & financial analytics (`from`, `to` ISO dates, profit margin calculation) |
+
+---
+
+## 10. AI Forecasting & Insights (`/api/v1/ai` -> FastAPI `/api/ai`)
+
+| Express Endpoint | FastAPI Endpoint | Description |
+| --- | --- | --- |
+| `GET /api/v1/ai/forecast/sales?horizon=7\|30` | `POST /api/ai/forecast/sales` | Compares Ridge, XGBoost, and Moving Average baseline chronologically (`MAE`, `RMSE`, `MAPE`) |
+| `GET /api/v1/ai/forecast/inventory` | `POST /api/ai/forecast/inventory` | Estimates days of stock remaining, stockout risk, suggested reorder qty & date |
+| `GET /api/v1/ai/insights` | `POST /api/ai/insights/top-products` | Identifies best-sellers, slow movers, increasing/declining demand trends, and reorder warnings |

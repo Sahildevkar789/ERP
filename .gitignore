@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Build outputs
+dist/
+build/
+client/dist/
+coverage/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+client/.env
+server/.env
+ai-service/.env
+
+# Python virtual environments & cache
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ai-service/.venv/
+.pytest_cache/
+*.egg-info/
+
+# Saved ML model artifacts (local binaries)
+ai-service/app/models/saved/*.joblib
+ai-service/app/models/saved/*.pkl
+
+# Logs & runtime
+logs/
+*.log
+npm-debug.log*
+server/uploads/
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

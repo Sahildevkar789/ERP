@@ -1,0 +1,410 @@
+import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import App from './App';
+import * as authService from '@/services/authService';
+import * as dashboardService from '@/services/dashboardService';
+import * as notificationService from '@/services/notificationService';
+import * as productService from '@/services/productService';
+import * as categoryService from '@/services/categoryService';
+import * as inventoryService from '@/services/inventoryService';
+import * as warehouseService from '@/services/warehouseService';
+import * as supplierService from '@/services/supplierService';
+import * as purchaseService from '@/services/purchaseService';
+import * as customerService from '@/services/customerService';
+import * as orderService from '@/services/orderService';
+import * as paymentService from '@/services/paymentService';
+import * as invoiceService from '@/services/invoiceService';
+import * as expenseService from '@/services/expenseService';
+import * as reportService from '@/services/reportService';
+import * as aiService from '@/services/aiService';
+
+vi.mock('@/services/authService', () => ({
+  fetchCurrentUser: vi.fn(),
+  loginUser: vi.fn(),
+  registerCompany: vi.fn(),
+  logoutUser: vi.fn(),
+  ensureCsrfToken: vi.fn(),
+  changeUserPassword: vi.fn(),
+  forgotUserPassword: vi.fn(),
+  resetUserPassword: vi.fn(),
+}));
+
+vi.mock('@/services/dashboardService', () => ({
+  fetchDashboardOverview: vi.fn(),
+}));
+
+vi.mock('@/services/notificationService', () => ({
+  fetchNotifications: vi.fn(),
+  markNotificationRead: vi.fn(),
+  markAllNotificationsRead: vi.fn(),
+}));
+
+vi.mock('@/services/productService', () => ({
+  fetchProducts: vi.fn(),
+  searchProducts: vi.fn(),
+  fetchProductDetails: vi.fn(),
+  createProduct: vi.fn(),
+  updateProduct: vi.fn(),
+  deleteProduct: vi.fn(),
+  uploadProductImage: vi.fn(),
+  exportProductsCsv: vi.fn(),
+  importProductsCsv: vi.fn(),
+}));
+
+vi.mock('@/services/categoryService', () => ({
+  fetchCategories: vi.fn(),
+  createCategory: vi.fn(),
+  updateCategory: vi.fn(),
+  deleteCategory: vi.fn(),
+}));
+
+vi.mock('@/services/inventoryService', () => ({
+  fetchInventory: vi.fn(),
+  fetchLowStock: vi.fn(),
+  fetchStockMovements: vi.fn(),
+  adjustStock: vi.fn(),
+  transferStock: vi.fn(),
+}));
+
+vi.mock('@/services/warehouseService', () => ({
+  fetchWarehouses: vi.fn(),
+  createWarehouse: vi.fn(),
+  updateWarehouse: vi.fn(),
+}));
+
+vi.mock('@/services/supplierService', () => ({
+  fetchSuppliers: vi.fn(),
+  createSupplier: vi.fn(),
+  updateSupplier: vi.fn(),
+  deleteSupplier: vi.fn(),
+}));
+
+vi.mock('@/services/purchaseService', () => ({
+  fetchPurchases: vi.fn(),
+  fetchPurchaseDetails: vi.fn(),
+  createPurchase: vi.fn(),
+  updatePurchase: vi.fn(),
+  approvePurchase: vi.fn(),
+  receivePurchase: vi.fn(),
+  cancelPurchase: vi.fn(),
+}));
+
+vi.mock('@/services/customerService', () => ({
+  fetchCustomers: vi.fn(),
+  fetchCustomerDetails: vi.fn(),
+  createCustomer: vi.fn(),
+  updateCustomer: vi.fn(),
+}));
+
+vi.mock('@/services/orderService', () => ({
+  fetchOrders: vi.fn(),
+  fetchOrderDetails: vi.fn(),
+  createOrder: vi.fn(),
+  cancelOrder: vi.fn(),
+  fetchPosProducts: vi.fn(),
+  posCheckout: vi.fn(),
+}));
+
+vi.mock('@/services/paymentService', () => ({
+  fetchPayments: vi.fn(),
+  fetchPaymentDetails: vi.fn(),
+  createPayment: vi.fn(),
+}));
+
+vi.mock('@/services/invoiceService', () => ({
+  fetchInvoices: vi.fn(),
+  fetchInvoiceDetails: vi.fn(),
+  downloadInvoicePdf: vi.fn(),
+}));
+
+vi.mock('@/services/expenseService', () => ({
+  fetchExpenses: vi.fn(),
+  createExpense: vi.fn(),
+  updateExpense: vi.fn(),
+  uploadExpenseAttachment: vi.fn(),
+  exportExpensesCsv: vi.fn(),
+}));
+
+vi.mock('@/services/reportService', () => ({
+  fetchSalesReport: vi.fn(),
+  fetchInventoryReport: vi.fn(),
+  fetchPurchasesReport: vi.fn(),
+  fetchExpensesReport: vi.fn(),
+  fetchProfitReport: vi.fn(),
+}));
+
+vi.mock('@/services/aiService', () => ({
+  fetchSalesForecast: vi.fn(),
+  fetchInventoryForecast: vi.fn(),
+  fetchAiInsights: vi.fn(),
+}));
+
+const emptyDashboardPayload = {
+  range: '30d',
+  kpis: {
+    totalRevenuePaise: 0,
+    totalOrders: 0,
+    totalProducts: 0,
+    totalCustomers: 0,
+    lowStockItems: 0,
+    pendingPurchases: 0,
+  },
+  charts: {
+    salesOverview: [],
+    revenueTrends: [],
+    topSellingProducts: [],
+    inventoryOverview: {
+      totalUnits: 0,
+      breakdown: [
+        { name: 'Healthy Stock', value: 0 },
+        { name: 'Low Stock', value: 0 },
+        { name: 'Out of Stock', value: 0 },
+      ],
+    },
+  },
+  tables: {
+    recentOrders: [],
+    lowStockProducts: [],
+    recentStockMovements: [],
+  },
+};
+
+describe('RetailFlow ERP Frontend Integration Tests', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.history.pushState({}, '', '/');
+    dashboardService.fetchDashboardOverview.mockResolvedValue(
+      emptyDashboardPayload
+    );
+    notificationService.fetchNotifications.mockResolvedValue({
+      notifications: [],
+      unreadCount: 0,
+    });
+    categoryService.fetchCategories.mockResolvedValue({
+      categories: [],
+      pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
+    });
+    productService.fetchProducts.mockResolvedValue({
+      products: [],
+      pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
+    });
+    warehouseService.fetchWarehouses.mockResolvedValue({ warehouses: [] });
+    inventoryService.fetchInventory.mockResolvedValue({
+      items: [],
+      summary: { totalUnits: 0, totalValuationPaise: 0, lowStockCount: 0 },
+      pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
+    });
+    inventoryService.fetchStockMovements.mockResolvedValue({
+      movements: [],
+      pagination: { page: 1, limit: 15, total: 0, totalPages: 1 },
+    });
+    supplierService.fetchSuppliers.mockResolvedValue({
+      suppliers: [],
+      pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
+    });
+    purchaseService.fetchPurchases.mockResolvedValue({
+      purchases: [],
+      pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
+    });
+    customerService.fetchCustomers.mockResolvedValue({
+      customers: [],
+      pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
+    });
+    orderService.fetchOrders.mockResolvedValue({
+      orders: [],
+      pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
+    });
+    orderService.fetchPosProducts.mockResolvedValue([]);
+    paymentService.fetchPayments.mockResolvedValue({
+      payments: [],
+      pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
+    });
+    invoiceService.fetchInvoices.mockResolvedValue({
+      invoices: [],
+      pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
+    });
+    expenseService.fetchExpenses.mockResolvedValue({
+      expenses: [],
+      summary: { totalApprovedPaise: 0 },
+      pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
+    });
+    reportService.fetchSalesReport.mockResolvedValue({
+      granularity: 'daily',
+      timezone: 'Asia/Kolkata',
+      summary: {
+        totalRevenuePaise: 0,
+        orderCount: 0,
+        averageOrderValuePaise: 0,
+        totalDiscountsPaise: 0,
+      },
+      series: [],
+      productPerformance: [],
+      customerReport: [],
+    });
+    aiService.fetchSalesForecast.mockResolvedValue({
+      model_version: 'sales-forecaster-v1.0',
+      model_used: 'baseline_moving_average',
+      prediction_timestamp: new Date().toISOString(),
+      insufficient_data: true,
+      history_days: 0,
+      disclaimer: 'Forecasts are estimates.',
+      forecast_7d_total_paise: 0,
+      forecast_30d_total_paise: 0,
+      forecast_series: [],
+      historical_series: [],
+      model_comparison: [],
+    });
+    aiService.fetchInventoryForecast.mockResolvedValue({ items: [] });
+    aiService.fetchAiInsights.mockResolvedValue({
+      best_selling_products: [],
+      slow_moving_products: [],
+      rising_demand_products: [],
+      declining_demand_products: [],
+      insights: [],
+    });
+  });
+
+  it('redirects unauthenticated visitors to Login and validates empty form', async () => {
+    authService.fetchCurrentUser.mockRejectedValueOnce(new Error('Unauthorized'));
+
+    render(<App />);
+
+    expect(
+      await screen.findByText('Sign in to RetailFlow ERP')
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+    expect(
+      await screen.findByText('Enter a valid email address')
+    ).toBeInTheDocument();
+  });
+
+  it('renders Company Admin dashboard and navigates across ERP modules including Payments, Invoices, Expenses, and Reports', async () => {
+    authService.fetchCurrentUser.mockResolvedValueOnce({
+      id: 'u1',
+      name: 'Alice Admin',
+      email: 'alice@alpha.test',
+      companyId: 'c1',
+      role: {
+        id: 'r1',
+        name: 'Company Admin',
+        permissions: [
+          'company:read',
+          'users:read',
+          'products:read',
+          'payments:read',
+          'invoices:read',
+          'expenses:read',
+          'reports:read',
+          'ai_insights:read',
+          'notifications:read',
+        ],
+      },
+      company: {
+        id: 'c1',
+        name: 'Alpha Retail Pvt Ltd',
+        businessType: 'retail_shop',
+        currency: 'INR',
+        timezone: 'Asia/Kolkata',
+      },
+    });
+
+    render(<App />);
+
+    expect(
+      await screen.findByText('Executive Dashboard', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Payments' }));
+    expect(
+      await screen.findByText('Payment Ledger', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Invoices' }));
+    expect(
+      await screen.findByText('Invoice Register', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Expenses' }));
+    expect(
+      await screen.findByText('Operating Expenses', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Reports' }));
+    expect(
+      await screen.findByText('Reports & Business Analytics', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'AI Insights' }));
+    expect(
+      await screen.findByText(
+        'AI Business Insights & Forecasting',
+        {},
+        { timeout: 5000 }
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('hides restricted sidebar items for Employee role based on permissions', async () => {
+    authService.fetchCurrentUser.mockResolvedValueOnce({
+      id: 'u2',
+      name: 'Evan Employee',
+      email: 'evan@alpha.test',
+      companyId: 'c1',
+      role: {
+        id: 'r2',
+        name: 'Employee',
+        permissions: ['company:read', 'products:read', 'notifications:read'],
+      },
+      company: {
+        id: 'c1',
+        name: 'Alpha Retail Pvt Ltd',
+        businessType: 'retail_shop',
+        currency: 'INR',
+        timezone: 'Asia/Kolkata',
+      },
+    });
+
+    render(<App />);
+
+    expect(
+      await screen.findByText('Executive Dashboard')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Products' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Users & Roles' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Reports' })).toBeNull();
+  });
+
+  it('displays error state when dashboard API fails and allows retry', async () => {
+    authService.fetchCurrentUser.mockResolvedValueOnce({
+      id: 'u1',
+      name: 'Alice Admin',
+      email: 'alice@alpha.test',
+      companyId: 'c1',
+      role: {
+        id: 'r1',
+        name: 'Company Admin',
+        permissions: ['company:read', 'notifications:read'],
+      },
+      company: {
+        id: 'c1',
+        name: 'Alpha Retail Pvt Ltd',
+        businessType: 'retail_shop',
+        currency: 'INR',
+        timezone: 'Asia/Kolkata',
+      },
+    });
+    dashboardService.fetchDashboardOverview.mockRejectedValueOnce(
+      new Error('Service temporarily unavailable')
+    );
+
+    render(<App />);
+
+    expect(
+      await screen.findByText('Unable to load dashboard metrics')
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('button', { name: /retry/i }).length
+    ).toBeGreaterThan(0);
+  });
+});
