@@ -100,3 +100,14 @@ Never run demo seeding against a customer database with unverified backups. The 
 cd server
 DEMO_USER_PASSWORD="ChooseAStrongDemoPassword" npm run seed:demo
 ```
+
+---
+
+## 6. Recommended Free-Tier Deployment Stack (Zero Credit Card Required)
+
+| Service | Free Platform | Key Config |
+| --- | --- | --- |
+| **Database** | **MongoDB Atlas M0 Free** (`512 MB`) | Supports replica-set ACID transactions; add `0.0.0.0/0` in Network Access if your host has dynamic outbound IPs |
+| **Frontend (`client/`)** | **Vercel Hobby (Free)** | Root: `client`, Build: `npm run build`, Output: `dist`, Env: `VITE_API_URL=https://<backend>.onrender.com/api/v1` |
+| **Backend (`server/`)** | **Render Free Web Service** (`512 MB`) | Root: `server`, Build: `npm install`, Start: `npm start`, Health: `/api/v1/health`, Env: `NODE_ENV=production`, `COOKIE_SAME_SITE=none`, `REQUIRE_TRANSACTIONS=true`, `EMAIL_TRANSPORT=memory` (unless SMTP is configured) |
+| **AI Service (`ai-service/`)** | **Hugging Face Spaces Free Docker** (`16 GB RAM`) | Copy [`ai-service/Dockerfile`](../ai-service/Dockerfile), `requirements.txt`, and `app/` into a Docker Space (`app_port: 7860`, set `PORT=7860` and `AI_SERVICE_SECRET` in Space Secrets). **Why HF Spaces instead of Render Free?** Sentence Transformers + PyTorch + ChromaDB exceed Render Free's `512 MB` RAM limit |
