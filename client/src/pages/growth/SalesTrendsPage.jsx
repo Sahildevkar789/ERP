@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { IndianRupee, ShoppingCart, TrendingUp, Users } from 'lucide-react';
+import { IndianRupee, ShoppingCart, TrendingUp, Upload, Users } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -29,12 +29,15 @@ import { ChartCard } from '@/components/charts/ChartCard';
 import { DataTable } from '@/components/tables/DataTable';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/common/Card';
 import { ErrorState } from '@/components/common/ErrorState';
+import { Button } from '@/components/common/Button';
+import { ImportPastSalesModal } from '@/components/orders/ImportPastSalesModal';
 import { GrowthFilterBar } from './GrowthFilterBar';
 
 export default function SalesTrendsPage() {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const { addToast } = useToast();
   const currency = user?.company?.currency || 'INR';
+  const [importOpen, setImportOpen] = useState(false);
 
   const [range, setRange] = useState('30d');
   const [from, setFrom] = useState('');
@@ -91,24 +94,48 @@ export default function SalesTrendsPage() {
         title="Sales Trends & Channel Analytics"
         description="Daily, monthly, category, product, warehouse, and customer retention trends from verified company orders"
         actions={
-          <GrowthFilterBar
-            range={range}
-            onRangeChange={setRange}
-            from={from}
-            onFromChange={setFrom}
-            to={to}
-            onToChange={setTo}
-            categoryId={categoryId}
-            onCategoryChange={setCategoryId}
-            categories={catData?.categories || []}
-            productId={productId}
-            onProductChange={setProductId}
-            products={prodData?.products || []}
-            onExportCsv={handleExport}
-            exportLabel="Export Sales CSV"
-            onRefresh={refetch}
-            isFetching={isFetching}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {hasPermission('orders', 'create') && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setImportOpen(true)}
+              >
+                <Upload className="h-4 w-4" />
+                Import Past CSV
+              </Button>
+            )}
+            <GrowthFilterBar
+              range={range}
+              onRangeChange={setRange}
+              from={from}
+              onFromChange={setFrom}
+              to={to}
+              onToChange={setTo}
+              categoryId={categoryId}
+              onCategoryChange={setCategoryId}
+              categories={catData?.categories || []}
+              productId={productId}
+              onProductChange={setProductId}
+              products={prodData?.products || []}
+              onExportCsv={handleExport}
+              exportLabel="Export Sales CSV"
+              onRefresh={refetch}
+              isFetching={isFetching}
+            />
+          </div>
+        }
+      />
+
+      <ImportPastSalesModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImported={(summary) =>
+          addToast(
+            `Imported ${summary.importedOrdersCount} past orders from CSV`,
+            'success'
+          )
         }
       />
 

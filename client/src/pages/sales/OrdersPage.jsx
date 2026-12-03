@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Eye, XCircle } from 'lucide-react';
+import { Eye, Upload, XCircle } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 import {
@@ -8,6 +8,7 @@ import {
   fetchOrderDetails,
   fetchOrders,
 } from '@/services/orderService';
+import { ImportPastSalesModal } from '@/components/orders/ImportPastSalesModal';
 import { getApiErrorMessage } from '@/services/api';
 import { formatDateTime, formatPaise } from '@/utils/formatters';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -47,8 +48,10 @@ export function OrdersPage() {
   const [page, setPage] = useState(1);
   const [detailOrderId, setDetailOrderId] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
+  const [importOpen, setImportOpen] = useState(false);
 
   const canCancel = hasPermission('orders', 'update');
+  const canImport = hasPermission('orders', 'create');
 
   const ordersQuery = useQuery({
     queryKey: ['orders', { page, search, status }],
@@ -186,6 +189,18 @@ export function OrdersPage() {
       <PageHeader
         title="Orders"
         description="Track sales orders, invoices, payments, and stock reversal cancellations"
+        actions={
+          canImport ? (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setImportOpen(true)}
+            >
+              <Upload className="h-4 w-4" />
+              Import Past Sales CSV
+            </Button>
+          ) : null
+        }
       />
 
       <Card>
@@ -319,6 +334,16 @@ export function OrdersPage() {
         confirmLabel="Cancel Order"
         variant="danger"
         isLoading={cancelMutation.isPending}
+      />
+
+      <ImportPastSalesModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImported={(summary) =>
+          toast.success(
+            `Imported ${summary.importedOrdersCount} past orders from CSV`
+          )
+        }
       />
     </div>
   );

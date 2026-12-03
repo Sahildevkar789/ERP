@@ -1,6 +1,7 @@
 const ApiResponse = require('../../utils/ApiResponse');
 const asyncHandler = require('../../utils/asyncHandler');
 const orderService = require('./order.service');
+const orderImportService = require('./order.import.service');
 
 function getRequestContext(req) {
   return {
@@ -75,6 +76,28 @@ const posCheckout = asyncHandler(async (req, res) => {
     .json(new ApiResponse(201, result, 'POS checkout completed successfully'));
 });
 
+const downloadImportTemplate = asyncHandler(async (_req, res) => {
+  const csv = orderImportService.getPastSalesCsvTemplate();
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader(
+    'Content-Disposition',
+    'attachment; filename="retailflow-past-sales-template.csv"'
+  );
+  res.status(200).send(csv);
+});
+
+const importHistoryCsv = asyncHandler(async (req, res) => {
+  const summary = await orderImportService.importHistoricalSalesCsv(
+    req.user.companyId,
+    req.user.userId,
+    req.file?.buffer,
+    getRequestContext(req)
+  );
+  res
+    .status(200)
+    .json(new ApiResponse(200, summary, 'Historical sales CSV processed'));
+});
+
 module.exports = {
   list,
   getById,
@@ -82,4 +105,6 @@ module.exports = {
   cancel,
   posProducts,
   posCheckout,
+  downloadImportTemplate,
+  importHistoryCsv,
 };

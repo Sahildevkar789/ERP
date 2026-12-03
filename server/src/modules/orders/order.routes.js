@@ -3,6 +3,7 @@ const authenticate = require('../../middleware/authenticate');
 const { authorize } = require('../../middleware/authorize');
 const { csrfProtection } = require('../../middleware/csrf');
 const validate = require('../../middleware/validate');
+const { uploadCsvMemory } = require('../../middleware/upload');
 const orderController = require('./order.controller');
 const {
   createOrderSchema,
@@ -15,6 +16,18 @@ const router = express.Router();
 router.use(authenticate);
 
 router.get('/', authorize('orders', 'read'), orderController.list);
+router.get(
+  '/import-template',
+  authorize('orders', 'read'),
+  orderController.downloadImportTemplate
+);
+router.post(
+  '/import-history',
+  csrfProtection,
+  authorize('orders', 'create'),
+  uploadCsvMemory.single('file'),
+  orderController.importHistoryCsv
+);
 
 router.post(
   '/',

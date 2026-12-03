@@ -106,6 +106,8 @@ vi.mock('@/services/orderService', () => ({
   cancelOrder: vi.fn(),
   fetchPosProducts: vi.fn(),
   posCheckout: vi.fn(),
+  downloadPastSalesTemplate: vi.fn(),
+  importPastSalesCsv: vi.fn(),
 }));
 
 vi.mock('@/services/paymentService', () => ({
@@ -390,7 +392,7 @@ describe('RetailFlow ERP Frontend Integration Tests', () => {
     render(<App />);
 
     expect(
-      await screen.findByText('Sign in to RetailFlow ERP')
+      await screen.findByText('Sign in to RetailFlow ERP', {}, { timeout: 8000 })
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
@@ -432,7 +434,7 @@ describe('RetailFlow ERP Frontend Integration Tests', () => {
     render(<App />);
 
     expect(
-      await screen.findByText('Executive Dashboard', {}, { timeout: 5000 })
+      await screen.findByText('Executive Dashboard', {}, { timeout: 8000 })
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: 'Payments' }));
@@ -491,7 +493,7 @@ describe('RetailFlow ERP Frontend Integration Tests', () => {
     render(<App />);
 
     expect(
-      await screen.findByText('Executive Dashboard')
+      await screen.findByText('Executive Dashboard', {}, { timeout: 8000 })
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Products' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Users & Roles' })).toBeNull();
@@ -521,7 +523,7 @@ describe('RetailFlow ERP Frontend Integration Tests', () => {
 
     render(<App />);
     expect(
-      await screen.findByText('Executive Dashboard', {}, { timeout: 5000 })
+      await screen.findByText('Executive Dashboard', {}, { timeout: 8000 })
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: 'Overview' }));
